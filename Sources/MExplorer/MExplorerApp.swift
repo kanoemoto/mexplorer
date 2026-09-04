@@ -19,43 +19,56 @@ struct MExplorerApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("새 폴더…") { model.sheet = .newFolder }
+                Button(L("New Folder…")) { model.sheet = .newFolder }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
-                Button("새 파일…") { model.sheet = .newFile }
+                Button(L("New File…")) { model.sheet = .newFile }
                     .keyboardShortcut("n", modifiers: [.command, .control])
             }
 
-            CommandMenu("작업") {
-                Button("반대 패인으로 복사") { model.copySelectionToOtherPane() }
+            CommandMenu(L("Actions")) {
+                Button(L("Copy to Other Pane")) { model.copySelectionToOtherPane() }
                     .keyboardShortcut("5", modifiers: .command)
-                Button("반대 패인으로 이동") { model.moveSelectionToOtherPane() }
+                Button(L("Move to Other Pane")) { model.moveSelectionToOtherPane() }
                     .keyboardShortcut("6", modifiers: .command)
                 Divider()
-                Button("이름 변경…") { model.beginRename() }
+                Button(L("Rename…")) { model.beginRename() }
                     .keyboardShortcut("r", modifiers: .command)
-                Button("휴지통으로 이동") { model.trashSelection() }
+                Button(L("Move to Trash")) { model.trashSelection() }
                     .keyboardShortcut(.delete, modifiers: .command)
             }
 
-            CommandMenu("이동") {
-                Button("뒤로") { model.activePane.goBack() }
+            CommandMenu(L("Go")) {
+                Button(L("Back")) { model.activePane.goBack() }
                     .keyboardShortcut("[", modifiers: .command)
-                Button("앞으로") { model.activePane.goForward() }
+                Button(L("Forward")) { model.activePane.goForward() }
                     .keyboardShortcut("]", modifiers: .command)
-                Button("상위 폴더") { model.activePane.goUp() }
+                Button(L("Enclosing Folder")) { model.activePane.goUp() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
                 Divider()
-                Button("폴더로 이동…") { model.sheet = .goTo }
+                Button(L("Go to Folder…")) { model.sheet = .goTo }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
-                Button("패인 전환") { model.switchPane() }
+                Button(L("Switch Pane")) { model.switchPane() }
                     .keyboardShortcut(.tab, modifiers: .control)
                 Divider()
-                Button("숨김 파일 토글") {
+                Button(L("Toggle Hidden Files")) {
                     model.activePane.showHidden.toggle()
                 }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
-                Button("프리뷰 토글") { model.showPreview.toggle() }
+                Button(L("Toggle Preview")) { model.showPreview.toggle() }
                     .keyboardShortcut("p", modifiers: [.command, .option])
+            }
+
+            CommandMenu(L("Language")) {
+                Picker(L("Language"), selection: Binding(
+                    get: { L10n.shared.code },
+                    set: { L10n.shared.code = $0 }
+                )) {
+                    ForEach(L10n.supported, id: \.code) { language in
+                        Text(language.name).tag(language.code)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
         }
     }

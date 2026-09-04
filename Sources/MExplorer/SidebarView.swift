@@ -7,7 +7,7 @@ struct SidebarView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                sectionHeader("드라이브")
+                sectionHeader(L("Drives"))
                 ForEach(model.volumes) { volume in
                     row(volume.name,
                         systemImage: volume.isRemovable ? "externaldrive" : "internaldrive") {
@@ -15,30 +15,30 @@ struct SidebarView: View {
                     }
                 }
 
-                sectionHeader("즐겨찾기")
+                sectionHeader(L("Favorites"))
                 ForEach(model.favorites, id: \.self) { url in
                     row(displayName(url), systemImage: "star") {
                         model.openInActivePane(url)
                     }
                     .contextMenu {
-                        Button("즐겨찾기에서 제거") { model.removeFavorite(url) }
+                        Button(L("Remove from Favorites")) { model.removeFavorite(url) }
                     }
                 }
 
-                sectionHeader("최근")
+                sectionHeader(L("Recent"))
                 ForEach(model.recents, id: \.self) { url in
                     row(displayName(url), systemImage: "clock") {
                         model.openInActivePane(url)
                     }
                 }
                 if !model.recents.isEmpty {
-                    row("이력 지우기", systemImage: "xmark.circle") {
+                    row(L("Clear History"), systemImage: "xmark.circle") {
                         model.clearRecents()
                     }
                     .foregroundStyle(.secondary)
                 }
 
-                sectionHeader("태그")
+                sectionHeader(L("Tags"))
                 ForEach(model.tags) { tag in
                     Button {
                         model.selectTag(tag)
@@ -90,7 +90,7 @@ struct SidebarView: View {
 
     private func displayName(_ url: URL) -> String {
         url.path == FileManager.default.homeDirectoryForCurrentUser.path
-            ? "홈" : url.lastPathComponent
+            ? L("Home") : url.lastPathComponent
     }
 
     private func tagColor(_ name: String) -> Color {

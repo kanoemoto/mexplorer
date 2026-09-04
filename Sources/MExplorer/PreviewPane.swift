@@ -18,7 +18,7 @@ struct PreviewPane: View {
                 Divider()
                 MetadataView(item: item)
             } else {
-                ContentUnavailableView("항목을 선택하세요",
+                ContentUnavailableView(L("Select an item"),
                                        systemImage: "doc.text.magnifyingglass")
             }
         }
@@ -53,19 +53,19 @@ private struct MetadataView: View {
                     .lineLimit(2)
 
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
-                    row("종류", item.kind)
-                    row("크기", item.sizeText)
+                    row(L("Kind"), item.kind)
+                    row(L("Size"), item.sizeText)
                     if let created = item.created {
-                        row("생성일", format(created))
+                        row(L("Created"), format(created))
                     }
                     if let modified = item.modified {
-                        row("수정일", format(modified))
+                        row(L("Modified"), format(modified))
                     }
-                    row("권한", permissions())
+                    row(L("Permissions"), permissions())
                     if let tags = tagNames(), !tags.isEmpty {
-                        row("태그", tags.joined(separator: ", "))
+                        row(L("Tags"), tags.joined(separator: ", "))
                     }
-                    row("경로", item.url.path)
+                    row(L("Path"), item.url.path)
                 }
                 .font(.callout)
             }

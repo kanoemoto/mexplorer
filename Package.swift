@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "MExplorer",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     targets: [
         .target(
@@ -12,6 +13,7 @@ let package = Package(
         .executableTarget(
             name: "MExplorer",
             dependencies: ["MExplorerCore"],
+            resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(

@@ -18,7 +18,7 @@ struct InputSheet: View {
                 .onSubmit(confirm)
             HStack {
                 Spacer()
-                Button("취소") { dismiss() }
+                Button(L("Cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(confirmLabel, action: confirm)
                     .keyboardShortcut(.defaultAction)
@@ -35,26 +35,26 @@ struct InputSheet: View {
 
     private var title: String {
         switch kind {
-        case .newFolder: "새 폴더"
-        case .newFile: "새 파일"
-        case .rename: "이름 변경"
-        case .goTo: "폴더로 이동"
+        case .newFolder: L("New Folder")
+        case .newFile: L("New File")
+        case .rename: L("Rename")
+        case .goTo: L("Go to Folder")
         }
     }
 
     private var placeholder: String {
         switch kind {
-        case .newFolder: "폴더 이름"
-        case .newFile: "파일 이름"
-        case .rename: "새 이름"
-        case .goTo: "~/Documents 또는 /Users/…"
+        case .newFolder: L("Folder name")
+        case .newFile: L("File name")
+        case .rename: L("New name")
+        case .goTo: L("~/Documents or /Users/…")
         }
     }
 
     private var confirmLabel: String {
         switch kind {
-        case .goTo: "이동"
-        default: "확인"
+        case .goTo: L("Go")
+        default: L("OK")
         }
     }
 

@@ -93,7 +93,7 @@ final class AppModel {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: expanded, isDirectory: &isDirectory),
               isDirectory.boolValue else {
-            alertMessage = "폴더를 찾을 수 없습니다: \(path)"
+            alertMessage = L("Folder not found: %@", path)
             return
         }
         openInActivePane(URL(fileURLWithPath: expanded))
@@ -104,7 +104,7 @@ final class AppModel {
         Task { @MainActor in
             let urls = await TagService.search(tag: tag.name)
             self.isBusy = false
-            self.activePane.showVirtualListing(title: "태그: \(tag.name)", urls: urls)
+            self.activePane.showVirtualListing(title: L("Tag: %@", tag.name), urls: urls)
         }
     }
 
@@ -117,7 +117,7 @@ final class AppModel {
         let sources = activePane.selectedURLs
         guard !sources.isEmpty else { return }
         guard inactivePane.virtualTitle == nil else {
-            alertMessage = "검색 결과 패인으로는 복사/이동할 수 없습니다."
+            alertMessage = L("Cannot copy or move into a search results pane.")
             return
         }
         let destination = inactivePane.url

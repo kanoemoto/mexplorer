@@ -26,7 +26,7 @@ public enum DirectoryLister {
             size: values?.fileSize.map(Int64.init),
             modified: values?.contentModificationDate,
             created: values?.creationDate,
-            kind: values?.localizedTypeDescription ?? (isDirectory ? "폴더" : "파일"),
+            kind: values?.localizedTypeDescription ?? (isDirectory ? "Folder" : "File"),
             isHidden: values?.isHidden ?? false,
             isSymlink: values?.isSymbolicLink ?? false
         )

@@ -21,7 +21,7 @@ struct PaneView: View {
             }
 
             Table(of: FileItem.self, selection: $pane.selection, sortOrder: $pane.sortOrder) {
-                TableColumn("이름", value: \.name, comparator: .localizedStandard) { item in
+                TableColumn(L("Name"), value: \.name, comparator: .localizedStandard) { item in
                     HStack(spacing: 6) {
                         Image(nsImage: Self.icon(for: item.url))
                         Text(item.name)
@@ -30,20 +30,20 @@ struct PaneView: View {
                 }
                 .width(min: 160)
 
-                TableColumn("크기", value: \.sizeValue) { item in
+                TableColumn(L("Size"), value: \.sizeValue) { item in
                     Text(item.sizeText)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 .width(min: 60, ideal: 80)
 
-                TableColumn("수정일", value: \.modifiedValue) { item in
+                TableColumn(L("Modified"), value: \.modifiedValue) { item in
                     Text(item.dateText)
                         .foregroundStyle(.secondary)
                 }
                 .width(min: 100, ideal: 140)
 
-                TableColumn("종류", value: \.kind) { item in
+                TableColumn(L("Kind"), value: \.kind) { item in
                     Text(item.kind)
                         .foregroundStyle(.secondary)
                 }
@@ -84,36 +84,36 @@ struct PaneView: View {
     @ViewBuilder
     private func contextMenu(for urls: Set<URL>) -> some View {
         if !urls.isEmpty {
-            Button("반대 패인으로 복사") {
+            Button(L("Copy to Other Pane")) {
                 model.activeSide = side
                 pane.selection = urls
                 model.copySelectionToOtherPane()
             }
-            Button("반대 패인으로 이동") {
+            Button(L("Move to Other Pane")) {
                 model.activeSide = side
                 pane.selection = urls
                 model.moveSelectionToOtherPane()
             }
             Divider()
             if urls.count == 1, let url = urls.first {
-                Button("이름 변경…") { model.sheet = .rename(url) }
-                Button("Finder에서 보기") {
+                Button(L("Rename…")) { model.sheet = .rename(url) }
+                Button(L("Reveal in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
                 if isDirectory(url) {
-                    Button("즐겨찾기에 추가") { model.addFavorite(url) }
+                    Button(L("Add to Favorites")) { model.addFavorite(url) }
                 }
                 Divider()
             }
-            Button("휴지통으로 이동", role: .destructive) {
+            Button(L("Move to Trash"), role: .destructive) {
                 model.activeSide = side
                 pane.selection = urls
                 model.trashSelection()
             }
         } else {
-            Button("새 폴더…") { model.sheet = .newFolder }
-            Button("새 파일…") { model.sheet = .newFile }
-            Button("즐겨찾기에 추가") { model.addFavorite(pane.url) }
+            Button(L("New Folder…")) { model.sheet = .newFolder }
+            Button(L("New File…")) { model.sheet = .newFile }
+            Button(L("Add to Favorites")) { model.addFavorite(pane.url) }
         }
     }
 

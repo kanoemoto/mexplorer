@@ -64,7 +64,7 @@ struct PathBar: View {
 
             Spacer()
 
-            Text("\(pane.items.count)개")
+            Text(L("%d items", pane.items.count))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

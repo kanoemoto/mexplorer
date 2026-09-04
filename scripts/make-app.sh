@@ -10,12 +10,18 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp .build/release/MExplorer "$APP/Contents/MacOS/MExplorer"
+# SPM 리소스 번들(로컬라이제이션 문자열) 포함
+if [ -d .build/release/MExplorer_MExplorer.bundle ]; then
+  cp -R .build/release/MExplorer_MExplorer.bundle "$APP/Contents/Resources/"
+fi
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>MExplorer</string>
 	<key>CFBundleIdentifier</key>
