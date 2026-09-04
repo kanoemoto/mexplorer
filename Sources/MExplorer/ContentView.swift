@@ -6,18 +6,19 @@ struct ContentView: View {
 
     var body: some View {
         @Bindable var model = model
-        NavigationSplitView {
+        HStack(spacing: 0) {
             SidebarView()
-        } detail: {
-            HSplitView {
-                PaneView(side: .left)
-                    .frame(minWidth: 280)
-                PaneView(side: .right)
-                    .frame(minWidth: 280)
-                if model.showPreview {
-                    PreviewPane()
-                        .frame(minWidth: 220, idealWidth: 300, maxWidth: 420)
-                }
+                .frame(width: 210)
+            Divider()
+            PaneView(side: .left)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            PaneView(side: .right)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if model.showPreview {
+                Divider()
+                PreviewPane()
+                    .frame(width: 300)
             }
         }
         .toolbar { toolbarContent }

@@ -5,64 +5,87 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
-            Section("드라이브") {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                sectionHeader("드라이브")
                 ForEach(model.volumes) { volume in
-                    Button {
+                    row(volume.name,
+                        systemImage: volume.isRemovable ? "externaldrive" : "internaldrive") {
                         model.openInActivePane(volume.url)
-                    } label: {
-                        Label(volume.name,
-                              systemImage: volume.isRemovable ? "externaldrive" : "internaldrive")
                     }
                 }
-            }
 
-            Section("즐겨찾기") {
+                sectionHeader("즐겨찾기")
                 ForEach(model.favorites, id: \.self) { url in
-                    Button {
+                    row(displayName(url), systemImage: "star") {
                         model.openInActivePane(url)
-                    } label: {
-                        Label(displayName(url), systemImage: "star")
                     }
                     .contextMenu {
                         Button("즐겨찾기에서 제거") { model.removeFavorite(url) }
                     }
                 }
-            }
 
-            Section("최근") {
+                sectionHeader("최근")
                 ForEach(model.recents, id: \.self) { url in
-                    Button {
+                    row(displayName(url), systemImage: "clock") {
                         model.openInActivePane(url)
-                    } label: {
-                        Label(displayName(url), systemImage: "clock")
                     }
                 }
                 if !model.recents.isEmpty {
-                    Button("이력 지우기") { model.clearRecents() }
-                        .foregroundStyle(.secondary)
+                    row("이력 지우기", systemImage: "xmark.circle") {
+                        model.clearRecents()
+                    }
+                    .foregroundStyle(.secondary)
                 }
-            }
 
-            Section("태그") {
+                sectionHeader("태그")
                 ForEach(model.tags) { tag in
                     Button {
                         model.selectTag(tag)
                     } label: {
-                        Label {
-                            Text(tag.name)
-                        } icon: {
+                        HStack(spacing: 6) {
                             Image(systemName: "circle.fill")
+                                .font(.system(size: 9))
                                 .foregroundStyle(tagColor(tag.colorName))
+                            Text(tag.name)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
                         }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(SidebarRowButtonStyle())
                 }
             }
+            .padding(8)
         }
-        .buttonStyle(.plain)
-        .listStyle(.sidebar)
-        .navigationSplitViewColumnWidth(min: 170, ideal: 200)
+        .frame(maxHeight: .infinity)
+        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { model.refreshVolumes() }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.top, 12)
+            .padding(.bottom, 2)
+    }
+
+    private func row(_ title: String, systemImage: String,
+                     action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .frame(width: 16)
+                    .foregroundStyle(Color.accentColor)
+                Text(title)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SidebarRowButtonStyle())
     }
 
     private func displayName(_ url: URL) -> String {
@@ -80,5 +103,23 @@ struct SidebarView: View {
         case "purple": .purple
         default: .gray
         }
+    }
+}
+
+private struct SidebarRowButtonStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(configuration.isPressed
+                          ? Color.accentColor.opacity(0.25)
+                          : hovering ? Color.primary.opacity(0.07) : .clear)
+            )
+            .onHover { hovering = $0 }
     }
 }

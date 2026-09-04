@@ -26,13 +26,13 @@ public enum TagService {
 
     static func colorName(for tag: String) -> String {
         let mapping: [String: String] = [
-            "red": "red", "빨강": "red",
-            "orange": "orange", "주황": "orange",
-            "yellow": "yellow", "노랑": "yellow",
-            "green": "green", "초록": "green",
-            "blue": "blue", "파랑": "blue",
-            "purple": "purple", "보라": "purple",
-            "gray": "gray", "grey": "gray", "회색": "gray",
+            "red": "red", "빨강": "red", "レッド": "red",
+            "orange": "orange", "주황": "orange", "オレンジ": "orange",
+            "yellow": "yellow", "노랑": "yellow", "イエロー": "yellow",
+            "green": "green", "초록": "green", "グリーン": "green",
+            "blue": "blue", "파랑": "blue", "ブルー": "blue",
+            "purple": "purple", "보라": "purple", "パープル": "purple",
+            "gray": "gray", "grey": "gray", "회색": "gray", "グレイ": "gray",
         ]
         return mapping[tag.lowercased()] ?? "gray"
     }
