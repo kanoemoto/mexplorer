@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import SwiftUI
 import MExplorerCore
 
 enum AppAppearance: String, CaseIterable, Identifiable {
@@ -183,6 +184,15 @@ final class SettingsStore {
                       limit: searchLimit, excludeLibraryCache: searchExcludeLibraryCache)
     }
 
+    // 컬럼 표시/순서 커스터마이즈 (헤더 우클릭)
+    var columnCustomization = TableColumnCustomization<FileItem>() {
+        didSet {
+            if loaded, let data = try? JSONEncoder().encode(columnCustomization) {
+                defaults.set(data, forKey: "columnCustomization")
+            }
+        }
+    }
+
     // Advanced
     var pathCopyStyle: PathCopyStyle { didSet { setRaw(pathCopyStyle, "pathCopyStyle") } }
     var pathJoin: PathJoin { didSet { setRaw(pathJoin, "pathJoin") } }
@@ -240,6 +250,10 @@ final class SettingsStore {
         searchExcludeLibraryCache = b("search.excludeLibCache", true)
         pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
         pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
+        if let data = d.data(forKey: "columnCustomization"),
+           let decoded = try? JSONDecoder().decode(TableColumnCustomization<FileItem>.self, from: data) {
+            columnCustomization = decoded
+        }
         globalHotKeyEnabled = b("globalHotKeyEnabled", false)
         if let data = d.data(forKey: "globalHotKey") {
             globalHotKey = try? JSONDecoder().decode(HotKeyBinding.self, from: data)

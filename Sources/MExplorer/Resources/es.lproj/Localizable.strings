@@ -161,3 +161,7 @@
 "Preview" = "Vista previa";
 "Global Hotkey" = "Atajo global";
 "Toggle Main Window" = "Mostrar/ocultar ventana principal";
+"%1$d of %2$d selected" = "%1$d de %2$d seleccionados";
+"Moving…" = "Moviendo…";
+"Copying…" = "Copiando…";
+"%1$d of %2$d items" = "%1$d de %2$d elementos";

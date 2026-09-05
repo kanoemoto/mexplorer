@@ -12,6 +12,20 @@ struct PendingDrop {
     let destination: URL
 }
 
+/// 복사/이동 진행 상황 (ForkLift식 표시용)
+struct TransferProgress {
+    var isMove: Bool
+    var totalBytes: Int64
+    var copiedBytes: Int64
+    var index: Int
+    var count: Int
+    var currentName: String
+
+    var fraction: Double {
+        totalBytes > 0 ? min(1, Double(copiedBytes) / Double(totalBytes)) : 0
+    }
+}
+
 enum SheetKind: Identifiable {
     case newFolder
     case newFile
@@ -57,6 +71,8 @@ final class AppModel {
     var isBusy = false
     var isSearching = false
     var pendingDrop: PendingDrop?
+    var transfer: TransferProgress?
+    private var transferCancelled = false
     /// 최초 실행 시 권한 설정 시트 표시 (닫으면 다시 뜨지 않음, 메뉴에서 재호출 가능)
     var showPermissionSetup: Bool
 
@@ -246,14 +262,60 @@ final class AppModel {
             alertMessage = L("Cannot copy or move into a search results pane.")
             return
         }
-        let destination = inactivePane.url
-        runOperation {
-            if move {
-                try FileOperations.move(items: sources, to: destination)
-            } else {
-                try FileOperations.copy(items: sources, to: destination)
+        performTransfer(sources: sources, to: inactivePane.url, move: move)
+    }
+
+    func cancelTransfer() {
+        transferCancelled = true
+    }
+
+    /// 진행 표시와 함께 복사/이동 (항목 단위 진행)
+    private func performTransfer(sources: [URL], to destination: URL, move: Bool) {
+        transferCancelled = false
+        transfer = TransferProgress(isMove: move, totalBytes: 0, copiedBytes: 0,
+                                    index: 0, count: sources.count, currentName: "")
+        Task.detached(priority: .userInitiated) {
+            let sizes = sources.map { Self.itemSize($0) }
+            let total = sizes.reduce(0, +)
+            await MainActor.run { self.transfer?.totalBytes = total }
+
+            var copied: Int64 = 0
+            var failure: String?
+            for (i, source) in sources.enumerated() {
+                if await MainActor.run(body: { self.transferCancelled }) { break }
+                await MainActor.run {
+                    self.transfer?.index = i + 1
+                    self.transfer?.currentName = source.lastPathComponent
+                }
+                do {
+                    if move {
+                        try FileOperations.move(items: [source], to: destination)
+                    } else {
+                        try FileOperations.copy(items: [source], to: destination)
+                    }
+                } catch {
+                    failure = error.localizedDescription
+                    break
+                }
+                copied += sizes[i]
+                let progressValue = copied
+                await MainActor.run { self.transfer?.copiedBytes = progressValue }
+            }
+            let finalFailure = failure
+            await MainActor.run {
+                self.transfer = nil
+                if let finalFailure { self.alertMessage = finalFailure }
+                else if SettingsStore.shared.soundEffects { NSSound(named: "Pop")?.play() }
+                self.leftPane.refresh()
+                self.rightPane.refresh()
             }
         }
+    }
+
+    nonisolated private static func itemSize(_ url: URL) -> Int64 {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+        if values?.isDirectory == true { return FolderSize.calculate(at: url) }
+        return Int64(values?.fileSize ?? 0)
     }
 
     /// 드래그&드롭: 해당 패인 디렉토리로 복사
@@ -284,9 +346,7 @@ final class AppModel {
     }
 
     private func performCopy(sources: [URL], to destination: URL) {
-        runOperation {
-            try FileOperations.copy(items: sources, to: destination)
-        }
+        performTransfer(sources: sources, to: destination, move: false)
     }
 
     func trashSelection() {

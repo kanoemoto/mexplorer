@@ -161,3 +161,7 @@
 "Preview" = "미리보기";
 "Global Hotkey" = "전역 핫키";
 "Toggle Main Window" = "메인 창 토글";
+"%1$d of %2$d selected" = "%2$d개 중 %1$d개 선택";
+"Moving…" = "이동 중…";
+"Copying…" = "복사 중…";
+"%1$d of %2$d items" = "%2$d개 중 %1$d개";

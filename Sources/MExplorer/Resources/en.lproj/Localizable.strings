@@ -161,3 +161,7 @@
 "Preview" = "Preview";
 "Global Hotkey" = "Global Hotkey";
 "Toggle Main Window" = "Toggle Main Window";
+"%1$d of %2$d selected" = "%1$d of %2$d selected";
+"Moving…" = "Moving…";
+"Copying…" = "Copying…";
+"%1$d of %2$d items" = "%1$d of %2$d items";

@@ -161,3 +161,7 @@
 "Preview" = "Vorschau";
 "Global Hotkey" = "Globales Tastenkürzel";
 "Toggle Main Window" = "Hauptfenster umschalten";
+"%1$d of %2$d selected" = "%1$d von %2$d ausgewählt";
+"Moving…" = "Wird bewegt…";
+"Copying…" = "Wird kopiert…";
+"%1$d of %2$d items" = "%1$d von %2$d Objekten";

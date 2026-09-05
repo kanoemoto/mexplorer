@@ -15,6 +15,7 @@ struct PaneView: View {
 
     var body: some View {
         @Bindable var pane = pane
+        @Bindable var settings = settings
         VStack(spacing: 0) {
             PathBar(side: side)
             Divider()
@@ -23,7 +24,10 @@ struct PaneView: View {
                 banner(errorText, color: .orange)
             }
 
-            Table(of: FileItem.self, selection: $pane.selection, sortOrder: $pane.sortOrder) {
+            Table(of: FileItem.self,
+                  selection: $pane.selection,
+                  sortOrder: $pane.sortOrder,
+                  columnCustomization: $settings.columnCustomization) {
                 TableColumn(L("Name"), value: \.name, comparator: .localizedStandard) { item in
                     HStack(spacing: 6) {
                         itemIcon(item)
@@ -34,6 +38,8 @@ struct PaneView: View {
                     }
                 }
                 .width(min: 160)
+                .customizationID("name")
+                .disabledCustomizationBehavior(.visibility)
 
                 TableColumn(L("Size"), value: \.sizeValue) { item in
                     Text(item.sizeText)
@@ -41,18 +47,21 @@ struct PaneView: View {
                         .monospacedDigit()
                 }
                 .width(min: 60, ideal: 80)
+                .customizationID("size")
 
                 TableColumn(L("Modified"), value: \.modifiedValue) { item in
                     Text(settings.dateText(for: item.modified))
                         .foregroundStyle(.secondary)
                 }
                 .width(min: 100, ideal: 140)
+                .customizationID("modified")
 
                 TableColumn(L("Kind"), value: \.kind) { item in
                     Text(item.kind)
                         .foregroundStyle(.secondary)
                 }
                 .width(min: 80, ideal: 120)
+                .customizationID("kind")
             } rows: {
                 ForEach(pane.items) { item in
                     TableRow(item)
@@ -94,6 +103,9 @@ struct PaneView: View {
                 model.open(urls: pane.selection, in: side)
                 return .handled
             }
+
+            Divider()
+            statusBar
         }
         .background(Color(nsColor: .controlBackgroundColor))
         .background(PaneClickActivator { model.activeSide = side })
@@ -106,6 +118,32 @@ struct PaneView: View {
         .dropDestination(for: URL.self) { urls, _ in
             model.drop(urls: urls, to: side)
         }
+    }
+
+    /// 하단 상태 바: 선택 개수·크기 또는 전체 항목 수
+    @ViewBuilder
+    private var statusBar: some View {
+        let selected = pane.selectedItems
+        HStack {
+            if selected.isEmpty {
+                Text(L("%d items", pane.items.count))
+            } else {
+                let bytes = selected.compactMap { $0.isDirectory ? nil : $0.size }.reduce(0, +)
+                let sizeText = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+                Text(L("%1$d of %2$d selected", selected.count, pane.items.count))
+                if bytes > 0 {
+                    Text("·").foregroundStyle(.tertiary)
+                    Text(sizeText)
+                }
+            }
+            Spacer()
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     /// Finder식 컨텍스트 메뉴

@@ -161,3 +161,7 @@
 "Preview" = "プレビュー";
 "Global Hotkey" = "グローバルホットキー";
 "Toggle Main Window" = "メインウインドウを切り替え";
+"%1$d of %2$d selected" = "%2$d項目中 %1$d項目を選択";
+"Moving…" = "移動中…";
+"Copying…" = "コピー中…";
+"%1$d of %2$d items" = "%2$d項目中 %1$d項目";

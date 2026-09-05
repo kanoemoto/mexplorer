@@ -68,6 +68,12 @@ struct ContentView: View {
                 .padding(12)
             }
         }
+        .overlay(alignment: .bottom) {
+            if let transfer = model.transfer {
+                TransferProgressView(transfer: transfer) { model.cancelTransfer() }
+                    .padding(.bottom, 28)
+            }
+        }
         .frame(minWidth: 900, minHeight: 500)
         .onAppear { MenuBarController.shared.apply() }
     }

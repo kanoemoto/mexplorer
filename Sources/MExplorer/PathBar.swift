@@ -71,10 +71,6 @@ struct PathBar: View {
             }
 
             Spacer()
-
-            Text(L("%d items", pane.items.count))
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
