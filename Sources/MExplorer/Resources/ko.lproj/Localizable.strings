@@ -149,3 +149,15 @@
 "Show MExplorer" = "MExplorer 표시";
 "Quit" = "종료";
 "Context Menu" = "컨텍스트 메뉴";
+"Batch Rename" = "일괄 이름 변경";
+"Batch Rename…" = "일괄 이름 변경…";
+"Find" = "찾기";
+"Replace" = "바꾸기";
+"Prefix" = "접두어";
+"Suffix" = "접미어";
+"Sequential Numbering" = "순번 매기기";
+"Start: %d" = "시작: %d";
+"Digits: %d" = "자릿수: %d";
+"Preview" = "미리보기";
+"Global Hotkey" = "전역 핫키";
+"Toggle Main Window" = "메인 창 토글";

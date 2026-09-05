@@ -44,7 +44,7 @@ struct InputSheet: View {
         case .goTo: L("Go to Folder")
         case .saveWorkspace: L("Save Workspace")
         case .renameWorkspace: L("Rename Workspace")
-        case .info, .search: ""
+        case .info, .search, .batchRename: ""
         }
     }
 
@@ -55,7 +55,7 @@ struct InputSheet: View {
         case .rename: L("New name")
         case .goTo: L("~/Documents or /Users/…")
         case .saveWorkspace, .renameWorkspace: L("Workspace name")
-        case .info, .search: ""
+        case .info, .search, .batchRename: ""
         }
     }
 
@@ -76,7 +76,7 @@ struct InputSheet: View {
         case .goTo: model.goTo(path: value)
         case .saveWorkspace: model.saveCurrentAsWorkspace(name: value)
         case .renameWorkspace(let workspace): model.renameWorkspace(workspace, to: value)
-        case .info, .search: break
+        case .info, .search, .batchRename: break
         }
         dismiss()
     }

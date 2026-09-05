@@ -149,3 +149,15 @@
 "Show MExplorer" = "MExplorer anzeigen";
 "Quit" = "Beenden";
 "Context Menu" = "Kontextmenü";
+"Batch Rename" = "Stapel-Umbenennen";
+"Batch Rename…" = "Stapel-Umbenennen…";
+"Find" = "Suchen";
+"Replace" = "Ersetzen";
+"Prefix" = "Präfix";
+"Suffix" = "Suffix";
+"Sequential Numbering" = "Fortlaufende Nummerierung";
+"Start: %d" = "Start: %d";
+"Digits: %d" = "Stellen: %d";
+"Preview" = "Vorschau";
+"Global Hotkey" = "Globales Tastenkürzel";
+"Toggle Main Window" = "Hauptfenster umschalten";

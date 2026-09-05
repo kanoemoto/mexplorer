@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Carbon.HIToolbox
 
 /// 사용자 정의 가능한 앱 명령
 enum AppCommand: String, CaseIterable, Identifiable {
@@ -69,8 +70,8 @@ struct ShortcutBinding: Codable, Equatable {
         }
     }
 
-    var eventModifiers: EventModifiers {
-        var result: EventModifiers = []
+    var eventModifiers: SwiftUI.EventModifiers {
+        var result: SwiftUI.EventModifiers = []
         if modifiers.contains("cmd") { result.insert(.command) }
         if modifiers.contains("shift") { result.insert(.shift) }
         if modifiers.contains("opt") { result.insert(.option) }
@@ -102,6 +103,42 @@ struct ShortcutBinding: Codable, Equatable {
         case "escape": "⎋"
         default: key.uppercased()
         }
+    }
+}
+
+/// 전역 핫키 바인딩 (Carbon 등록용 keyCode 포함)
+struct HotKeyBinding: Codable, Equatable {
+    var keyCode: UInt32
+    var modifiers: [String]
+
+    var carbonModifiers: UInt32 {
+        var result: UInt32 = 0
+        if modifiers.contains("cmd") { result |= UInt32(cmdKey) }
+        if modifiers.contains("shift") { result |= UInt32(shiftKey) }
+        if modifiers.contains("opt") { result |= UInt32(optionKey) }
+        if modifiers.contains("ctrl") { result |= UInt32(controlKey) }
+        return result
+    }
+
+    var display: String {
+        var text = ""
+        if modifiers.contains("ctrl") { text += "⌃" }
+        if modifiers.contains("opt") { text += "⌥" }
+        if modifiers.contains("shift") { text += "⇧" }
+        if modifiers.contains("cmd") { text += "⌘" }
+        text += Self.keyName(for: keyCode)
+        return text
+    }
+
+    static func keyName(for keyCode: UInt32) -> String {
+        let map: [UInt32: String] = [
+            0: "A", 11: "B", 8: "C", 2: "D", 14: "E", 3: "F", 5: "G", 4: "H",
+            34: "I", 38: "J", 40: "K", 37: "L", 46: "M", 45: "N", 31: "O", 35: "P",
+            12: "Q", 15: "R", 1: "S", 17: "T", 32: "U", 9: "V", 13: "W", 7: "X",
+            16: "Y", 6: "Z", 49: "␣", 36: "↩", 48: "⇥", 53: "⎋",
+            18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6", 26: "7", 28: "8", 25: "9", 29: "0",
+        ]
+        return map[keyCode] ?? "?"
     }
 }
 

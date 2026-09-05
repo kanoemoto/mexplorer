@@ -21,6 +21,7 @@ enum SheetKind: Identifiable {
     case search
     case saveWorkspace
     case renameWorkspace(Workspace)
+    case batchRename
 
     var id: String {
         switch self {
@@ -32,6 +33,7 @@ enum SheetKind: Identifiable {
         case .search: "search"
         case .saveWorkspace: "saveWorkspace"
         case .renameWorkspace: "renameWorkspace"
+        case .batchRename: "batchRename"
         }
     }
 }
@@ -312,6 +314,24 @@ final class AppModel {
     func beginRename() {
         guard let target = activePane.selectedURLs.first else { return }
         sheet = .rename(target)
+    }
+
+    func beginBatchRename() {
+        guard !activePane.selectedURLs.isEmpty else { return }
+        sheet = .batchRename
+    }
+
+    /// 활성 패인 선택 항목들을 옵션에 따라 일괄 이름 변경
+    func batchRename(options: BatchRenameOptions) {
+        let sources = activePane.selectedURLs
+        guard !sources.isEmpty else { return }
+        let names = sources.map(\.lastPathComponent)
+        let newNames = BatchRename.newNames(for: names, options: options)
+        runOperation {
+            for (url, newName) in zip(sources, newNames) where newName != url.lastPathComponent {
+                try FileOperations.rename(url, to: newName)
+            }
+        }
     }
 
     func rename(_ url: URL, to newName: String) {

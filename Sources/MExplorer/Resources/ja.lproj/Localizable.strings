@@ -149,3 +149,15 @@
 "Show MExplorer" = "MExplorerを表示";
 "Quit" = "終了";
 "Context Menu" = "コンテキストメニュー";
+"Batch Rename" = "一括名称変更";
+"Batch Rename…" = "一括名称変更…";
+"Find" = "検索";
+"Replace" = "置換";
+"Prefix" = "接頭辞";
+"Suffix" = "接尾辞";
+"Sequential Numbering" = "連番";
+"Start: %d" = "開始: %d";
+"Digits: %d" = "桁数: %d";
+"Preview" = "プレビュー";
+"Global Hotkey" = "グローバルホットキー";
+"Toggle Main Window" = "メインウインドウを切り替え";

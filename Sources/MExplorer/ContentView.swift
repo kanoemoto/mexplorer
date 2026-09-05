@@ -26,6 +26,7 @@ struct ContentView: View {
             switch kind {
             case .info(let url): InfoSheet(url: url)
             case .search: SearchSheet()
+            case .batchRename: BatchRenameSheet()
             default: InputSheet(kind: kind)
             }
         }

@@ -76,3 +76,49 @@ struct ShortcutRecorder: View {
         return ShortcutBinding(key: key, modifiers: modifiers)
     }
 }
+
+/// 전역 핫키 녹화 (keyCode 기반).
+struct GlobalHotKeyRecorder: View {
+    @State private var settings = SettingsStore.shared
+    @State private var recording = false
+    @State private var monitor: Any?
+
+    var body: some View {
+        Button {
+            recording ? stop() : start()
+        } label: {
+            Text(recording ? L("Recording…") : (settings.globalHotKey?.display ?? "—"))
+                .monospaced()
+                .frame(minWidth: 80)
+                .foregroundStyle(recording ? Color.accentColor : .primary)
+        }
+        .buttonStyle(.bordered)
+        .onDisappear(perform: stop)
+    }
+
+    private func start() {
+        recording = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            var modifiers: [String] = []
+            let flags = event.modifierFlags
+            if flags.contains(.control) { modifiers.append("ctrl") }
+            if flags.contains(.option) { modifiers.append("opt") }
+            if flags.contains(.shift) { modifiers.append("shift") }
+            if flags.contains(.command) { modifiers.append("cmd") }
+            if !modifiers.isEmpty {
+                settings.setGlobalHotKey(
+                    HotKeyBinding(keyCode: UInt32(event.keyCode), modifiers: modifiers))
+            }
+            stop()
+            return nil
+        }
+    }
+
+    private func stop() {
+        recording = false
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+    }
+}

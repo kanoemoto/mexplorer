@@ -119,8 +119,8 @@ final class SettingsStore {
     var keepFoldersOnTop: Bool { didSet { set(oldValue, keepFoldersOnTop, "keepFoldersOnTop", listing: true) } }
     var dateStyle: DateDisplayStyle { didSet { setRaw(dateStyle, "dateStyle") } }
     var restoreLastSession: Bool { didSet { setBool(restoreLastSession, "restoreLastSession") } }
-    var showMenuBarIcon: Bool { didSet { setBool(showMenuBarIcon, "showMenuBarIcon"); MenuBarController.shared.apply() } }
-    var hideDockIcon: Bool { didSet { setBool(hideDockIcon, "hideDockIcon"); MenuBarController.shared.apply() } }
+    var showMenuBarIcon: Bool { didSet { setBool(showMenuBarIcon, "showMenuBarIcon"); if loaded { MenuBarController.shared.apply() } } }
+    var hideDockIcon: Bool { didSet { setBool(hideDockIcon, "hideDockIcon"); if loaded { MenuBarController.shared.apply() } } }
     var useThumbnails: Bool { didSet { setBool(useThumbnails, "useThumbnails") } }
     var showFolderSizes: Bool { didSet { setBool(showFolderSizes, "showFolderSizes") } }
 
@@ -186,8 +186,23 @@ final class SettingsStore {
     // Advanced
     var pathCopyStyle: PathCopyStyle { didSet { setRaw(pathCopyStyle, "pathCopyStyle") } }
     var pathJoin: PathJoin { didSet { setRaw(pathJoin, "pathJoin") } }
+    var globalHotKeyEnabled: Bool { didSet { setBool(globalHotKeyEnabled, "globalHotKeyEnabled"); if loaded { GlobalHotKeyManager.shared.apply() } } }
+    private(set) var globalHotKey: HotKeyBinding? {
+        didSet {
+            if let data = try? JSONEncoder().encode(globalHotKey) {
+                defaults.set(data, forKey: "globalHotKey")
+            }
+            if loaded { GlobalHotKeyManager.shared.apply() }
+        }
+    }
+
+    func setGlobalHotKey(_ binding: HotKeyBinding) {
+        globalHotKey = binding
+    }
 
     private let defaults = UserDefaults.standard
+    /// init 완료 전 didSet의 side-effect(다른 싱글턴 접근)를 막아 재귀 초기화 방지
+    private var loaded = false
 
     private init() {
         let d = UserDefaults.standard
@@ -225,6 +240,13 @@ final class SettingsStore {
         searchExcludeLibraryCache = b("search.excludeLibCache", true)
         pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
         pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
+        globalHotKeyEnabled = b("globalHotKeyEnabled", false)
+        if let data = d.data(forKey: "globalHotKey") {
+            globalHotKey = try? JSONDecoder().decode(HotKeyBinding.self, from: data)
+        } else {
+            globalHotKey = HotKeyBinding(keyCode: 46, modifiers: ["cmd", "opt"]) // ⌥⌘M
+        }
+        loaded = true
     }
 
     func applyAppearance() {

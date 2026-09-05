@@ -12,6 +12,7 @@ struct MExplorerApp: App {
         NSApp.activate(ignoringOtherApps: true)
         SettingsStore.shared.applyAppearance()
         MenuBarController.shared.apply()
+        GlobalHotKeyManager.shared.apply()
         _model = State(initialValue: AppModel())
     }
 
@@ -36,6 +37,8 @@ struct MExplorerApp: App {
                 Divider()
                 Button(L("Rename…")) { model.beginRename() }
                     .shortcut(.rename, store: shortcuts)
+                Button(L("Batch Rename…")) { model.beginBatchRename() }
+                    .keyboardShortcut("r", modifiers: [.command, .option])
                 Button(L("Move to Trash")) { model.trashSelection() }
                     .shortcut(.trash, store: shortcuts)
                 Divider()

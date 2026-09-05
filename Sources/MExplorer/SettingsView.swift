@@ -178,6 +178,16 @@ private struct AdvancedSettingsView: View {
                 Toggle(L("Confirm before Dropping Files"), isOn: $settings.confirmDrops)
                 Toggle(L("Show .DS_Store Files"), isOn: $settings.showDSStore)
             }
+            Section(L("Global Hotkey")) {
+                Toggle(L("Toggle Main Window"), isOn: $settings.globalHotKeyEnabled)
+                if settings.globalHotKeyEnabled {
+                    HStack {
+                        Text(L("Shortcut"))
+                        Spacer()
+                        GlobalHotKeyRecorder()
+                    }
+                }
+            }
             Section(L("Permissions")) {
                 Button(L("Set Up Permissions…")) {
                     model.showPermissionSetup = true

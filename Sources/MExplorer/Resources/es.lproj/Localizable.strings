@@ -149,3 +149,15 @@
 "Show MExplorer" = "Mostrar MExplorer";
 "Quit" = "Salir";
 "Context Menu" = "Menú contextual";
+"Batch Rename" = "Renombrado por lotes";
+"Batch Rename…" = "Renombrado por lotes…";
+"Find" = "Buscar";
+"Replace" = "Reemplazar";
+"Prefix" = "Prefijo";
+"Suffix" = "Sufijo";
+"Sequential Numbering" = "Numeración secuencial";
+"Start: %d" = "Inicio: %d";
+"Digits: %d" = "Dígitos: %d";
+"Preview" = "Vista previa";
+"Global Hotkey" = "Atajo global";
+"Toggle Main Window" = "Mostrar/ocultar ventana principal";

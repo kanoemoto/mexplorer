@@ -156,6 +156,14 @@ struct PaneView: View {
                 } label: {
                     Label(L("Rename…"), systemImage: "pencil")
                 }
+            } else {
+                Button {
+                    model.activeSide = side
+                    pane.selection = urls
+                    model.beginBatchRename()
+                } label: {
+                    Label(L("Batch Rename…"), systemImage: "pencil.and.list.clipboard")
+                }
             }
             if settings.isContextItemVisible(.compress) {
                 Button {

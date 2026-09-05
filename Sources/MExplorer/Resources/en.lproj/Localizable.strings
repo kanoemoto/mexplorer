@@ -149,3 +149,15 @@
 "Show MExplorer" = "Show MExplorer";
 "Quit" = "Quit";
 "Context Menu" = "Context Menu";
+"Batch Rename" = "Batch Rename";
+"Batch Rename…" = "Batch Rename…";
+"Find" = "Find";
+"Replace" = "Replace";
+"Prefix" = "Prefix";
+"Suffix" = "Suffix";
+"Sequential Numbering" = "Sequential Numbering";
+"Start: %d" = "Start: %d";
+"Digits: %d" = "Digits: %d";
+"Preview" = "Preview";
+"Global Hotkey" = "Global Hotkey";
+"Toggle Main Window" = "Toggle Main Window";
