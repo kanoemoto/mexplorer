@@ -100,6 +100,7 @@ final class SettingsStore {
     var showFavorites: Bool { didSet { setBool(showFavorites, "sb.favorites") } }
     var showRecents: Bool { didSet { setBool(showRecents, "sb.recents") } }
     var showTags: Bool { didSet { setBool(showTags, "sb.tags") } }
+    var showWorkspaces: Bool { didSet { setBool(showWorkspaces, "sb.workspaces") } }
     var showDiskSpace: Bool { didSet { setBool(showDiskSpace, "sb.diskSpace") } }
 
     // Search
@@ -136,6 +137,7 @@ final class SettingsStore {
         showFavorites = b("sb.favorites", true)
         showRecents = b("sb.recents", true)
         showTags = b("sb.tags", true)
+        showWorkspaces = b("sb.workspaces", true)
         showDiskSpace = b("sb.diskSpace", true)
         searchUseRegex = b("search.useRegex", false)
         searchIgnoreCase = b("search.ignoreCase", true)

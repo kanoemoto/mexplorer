@@ -48,6 +48,9 @@ struct MExplorerApp: App {
                 Button(L("Enclosing Folder")) { model.activePane.goUp() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
                 Divider()
+                Button(L("Save as Workspace…")) { model.sheet = .saveWorkspace }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                Divider()
                 Button(L("Find…")) { model.beginSearch() }
                     .keyboardShortcut("f", modifiers: .command)
                 Button(L("Go to Folder…")) { model.sheet = .goTo }

@@ -121,3 +121,9 @@
 "Show Top Results" = "Maximale Ergebnisse";
 "Exclude Library and Cache" = "Library und Cache ausschließen";
 "Ignoring these folders will make the search faster." = "Das Ausschließen dieser Ordner beschleunigt die Suche.";
+"Workspaces" = "Arbeitsbereiche";
+"Save as Workspace…" = "Als Arbeitsbereich sichern…";
+"Save Workspace" = "Arbeitsbereich sichern";
+"Rename Workspace" = "Arbeitsbereich umbenennen";
+"Workspace name" = "Name des Arbeitsbereichs";
+"Delete" = "Löschen";

@@ -121,3 +121,9 @@
 "Show Top Results" = "最大表示件数";
 "Exclude Library and Cache" = "ライブラリとキャッシュを除外";
 "Ignoring these folders will make the search faster." = "これらのフォルダを除外すると検索が速くなります。";
+"Workspaces" = "ワークスペース";
+"Save as Workspace…" = "ワークスペースとして保存…";
+"Save Workspace" = "ワークスペースを保存";
+"Rename Workspace" = "ワークスペース名を変更";
+"Workspace name" = "ワークスペース名";
+"Delete" = "削除";

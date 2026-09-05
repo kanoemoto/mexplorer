@@ -121,3 +121,9 @@
 "Show Top Results" = "Show Top Results";
 "Exclude Library and Cache" = "Exclude Library and Cache";
 "Ignoring these folders will make the search faster." = "Ignoring these folders will make the search faster.";
+"Workspaces" = "Workspaces";
+"Save as Workspace…" = "Save as Workspace…";
+"Save Workspace" = "Save Workspace";
+"Rename Workspace" = "Rename Workspace";
+"Workspace name" = "Workspace name";
+"Delete" = "Delete";

@@ -106,6 +106,7 @@ private struct SidebarSettingsView: View {
                 Toggle(L("Drives"), isOn: $settings.showDrives)
                 Toggle(L("Favorites"), isOn: $settings.showFavorites)
                 Toggle(L("Recent"), isOn: $settings.showRecents)
+                Toggle(L("Workspaces"), isOn: $settings.showWorkspaces)
                 Toggle(L("Tags"), isOn: $settings.showTags)
             }
             Section {

@@ -121,3 +121,9 @@
 "Show Top Results" = "최대 결과 수";
 "Exclude Library and Cache" = "라이브러리·캐시 제외";
 "Ignoring these folders will make the search faster." = "이 폴더를 제외하면 검색이 빨라집니다.";
+"Workspaces" = "워크스페이스";
+"Save as Workspace…" = "워크스페이스로 저장…";
+"Save Workspace" = "워크스페이스 저장";
+"Rename Workspace" = "워크스페이스 이름 변경";
+"Workspace name" = "워크스페이스 이름";
+"Delete" = "삭제";

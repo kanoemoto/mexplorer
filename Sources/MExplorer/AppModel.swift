@@ -14,6 +14,8 @@ enum SheetKind: Identifiable {
     case goTo
     case info(URL)
     case search
+    case saveWorkspace
+    case renameWorkspace(Workspace)
 
     var id: String {
         switch self {
@@ -23,6 +25,8 @@ enum SheetKind: Identifiable {
         case .goTo: "goTo"
         case .info: "info"
         case .search: "search"
+        case .saveWorkspace: "saveWorkspace"
+        case .renameWorkspace: "renameWorkspace"
         }
     }
 }
@@ -38,6 +42,7 @@ final class AppModel {
     private(set) var volumes: [VolumeItem] = []
     private(set) var favorites: [URL] = []
     private(set) var recents: [URL] = []
+    private(set) var workspaces: [Workspace] = []
     let tags: [TagInfo]
 
     var alertMessage: String?
@@ -53,6 +58,7 @@ final class AppModel {
 
     private static let favoritesKey = "favorites.paths"
     private static let recentsKey = "recents.paths"
+    private static let workspacesKey = "workspaces.json"
     private static let maxRecents = 20
 
     var activePane: PaneModel { activeSide == .left ? leftPane : rightPane }
@@ -404,6 +410,43 @@ final class AppModel {
     private func loadPersisted() {
         favorites = loadPaths(key: Self.favoritesKey) ?? Self.defaultFavorites()
         recents = loadPaths(key: Self.recentsKey) ?? []
+        workspaces = WorkspaceCodec.decode(UserDefaults.standard.data(forKey: Self.workspacesKey))
+    }
+
+    // MARK: - 워크스페이스
+
+    func saveCurrentAsWorkspace(name: String) {
+        let unique = WorkspaceCodec.uniqueName(name, existing: workspaces.map(\.name))
+        let workspace = Workspace(
+            name: unique,
+            leftPath: leftPane.url.path,
+            rightPath: rightPane.url.path,
+            showPreview: showPreview
+        )
+        workspaces.append(workspace)
+        persistWorkspaces()
+    }
+
+    func applyWorkspace(_ workspace: Workspace) {
+        leftPane.navigate(to: URL(fileURLWithPath: workspace.leftPath))
+        rightPane.navigate(to: URL(fileURLWithPath: workspace.rightPath))
+        showPreview = workspace.showPreview
+    }
+
+    func deleteWorkspace(_ workspace: Workspace) {
+        workspaces.removeAll { $0.id == workspace.id }
+        persistWorkspaces()
+    }
+
+    func renameWorkspace(_ workspace: Workspace, to newName: String) {
+        guard let index = workspaces.firstIndex(where: { $0.id == workspace.id }) else { return }
+        let others = workspaces.enumerated().filter { $0.offset != index }.map(\.element.name)
+        workspaces[index].name = WorkspaceCodec.uniqueName(newName, existing: others)
+        persistWorkspaces()
+    }
+
+    private func persistWorkspaces() {
+        UserDefaults.standard.set(WorkspaceCodec.encode(workspaces), forKey: Self.workspacesKey)
     }
 
     private func loadPaths(key: String) -> [URL]? {

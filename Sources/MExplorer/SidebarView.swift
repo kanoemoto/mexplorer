@@ -55,6 +55,21 @@ struct SidebarView: View {
                     }
                 }
 
+                if settings.showWorkspaces && !model.workspaces.isEmpty {
+                    sectionHeader(L("Workspaces"))
+                    ForEach(model.workspaces) { workspace in
+                        row(workspace.name, systemImage: "rectangle.split.2x1") {
+                            model.applyWorkspace(workspace)
+                        }
+                        .contextMenu {
+                            Button(L("Rename…")) { model.sheet = .renameWorkspace(workspace) }
+                            Button(L("Delete"), role: .destructive) {
+                                model.deleteWorkspace(workspace)
+                            }
+                        }
+                    }
+                }
+
                 if settings.showTags {
                     sectionHeader(L("Tags"))
                     ForEach(model.tags) { tag in

@@ -1,4 +1,5 @@
 import SwiftUI
+import MExplorerCore
 
 /// 새 폴더 / 새 파일 / 이름 변경 / 경로 이동 입력 시트.
 struct InputSheet: View {
@@ -29,6 +30,8 @@ struct InputSheet: View {
         .onAppear {
             if case .rename(let url) = kind {
                 text = url.lastPathComponent
+            } else if case .renameWorkspace(let workspace) = kind {
+                text = workspace.name
             }
         }
     }
@@ -39,6 +42,8 @@ struct InputSheet: View {
         case .newFile: L("New File")
         case .rename: L("Rename")
         case .goTo: L("Go to Folder")
+        case .saveWorkspace: L("Save Workspace")
+        case .renameWorkspace: L("Rename Workspace")
         case .info, .search: ""
         }
     }
@@ -49,6 +54,7 @@ struct InputSheet: View {
         case .newFile: L("File name")
         case .rename: L("New name")
         case .goTo: L("~/Documents or /Users/…")
+        case .saveWorkspace, .renameWorkspace: L("Workspace name")
         case .info, .search: ""
         }
     }
@@ -68,6 +74,8 @@ struct InputSheet: View {
         case .newFile: model.createFile(named: value)
         case .rename(let url): model.rename(url, to: value)
         case .goTo: model.goTo(path: value)
+        case .saveWorkspace: model.saveCurrentAsWorkspace(name: value)
+        case .renameWorkspace(let workspace): model.renameWorkspace(workspace, to: value)
         case .info, .search: break
         }
         dismiss()
