@@ -280,7 +280,7 @@ struct PaneView: View {
     /// 파일 아이콘. 얼라이어스/심볼릭 링크는 설정에 따라 화살표 배지 표시.
     @ViewBuilder
     private func itemIcon(_ item: FileItem) -> some View {
-        let base = Image(nsImage: Self.icon(for: item.url))
+        let base = FileIconView(item: item, useThumbnails: settings.useThumbnails)
         if showAliasBadges && (item.isAlias || item.isSymlink) {
             base.overlay(alignment: .bottomLeading) {
                 Image(systemName: "arrow.up.forward.circle.fill")
@@ -314,5 +314,28 @@ struct PaneView: View {
         icon.size = NSSize(width: 16, height: 16)
         iconCache.setObject(icon, forKey: url as NSURL)
         return icon
+    }
+}
+
+/// 파일 아이콘 뷰. 썸네일이 켜져 있으면 QuickLook 썸네일을 비동기로 불러와 교체.
+private struct FileIconView: View {
+    let item: FileItem
+    let useThumbnails: Bool
+    @State private var thumbnail: NSImage?
+
+    var body: some View {
+        Image(nsImage: thumbnail ?? PaneView.icon(for: item.url))
+            .resizable()
+            .frame(width: 16, height: 16)
+            .task(id: item.url) {
+                thumbnail = nil
+                guard useThumbnails, !item.isDirectory else { return }
+                if let cached = ThumbnailCache.shared.cached(item.url) {
+                    thumbnail = cached
+                    return
+                }
+                let image = await ThumbnailCache.shared.thumbnail(for: item.url, points: 16)
+                if !Task.isCancelled { thumbnail = image }
+            }
     }
 }

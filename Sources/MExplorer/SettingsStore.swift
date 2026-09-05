@@ -85,6 +85,7 @@ final class SettingsStore {
     var keepFoldersOnTop: Bool { didSet { set(oldValue, keepFoldersOnTop, "keepFoldersOnTop", listing: true) } }
     var dateStyle: DateDisplayStyle { didSet { setRaw(dateStyle, "dateStyle") } }
     var restoreLastSession: Bool { didSet { setBool(restoreLastSession, "restoreLastSession") } }
+    var useThumbnails: Bool { didSet { setBool(useThumbnails, "useThumbnails") } }
 
     // Appearance
     var appearance: AppAppearance { didSet { setRaw(appearance, "appearance"); applyAppearance() } }
@@ -129,6 +130,7 @@ final class SettingsStore {
         keepFoldersOnTop = b("keepFoldersOnTop", true)
         dateStyle = DateDisplayStyle(rawValue: d.string(forKey: "dateStyle") ?? "") ?? .short
         restoreLastSession = b("restoreLastSession", false)
+        useThumbnails = b("useThumbnails", true)
         appearance = AppAppearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
         showFoldersInBold = b("showFoldersInBold", false)
         dimInactivePanels = b("dimInactivePanels", true)

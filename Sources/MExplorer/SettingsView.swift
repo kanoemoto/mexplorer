@@ -53,6 +53,7 @@ private struct GeneralSettingsView: View {
             }
             Section {
                 Toggle(L("Keep Folders on Top"), isOn: $settings.keepFoldersOnTop)
+                Toggle(L("Use Thumbnails"), isOn: $settings.useThumbnails)
             }
             Section(L("Date Format")) {
                 Picker(L("Date Format"), selection: $settings.dateStyle) {
