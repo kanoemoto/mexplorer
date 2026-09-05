@@ -46,8 +46,8 @@ struct TransferProgressView: View {
         }
         .padding(14)
         .frame(width: 420)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .shadow(radius: 8, y: 2)
+        .glassPanel(cornerRadius: 14)
+        .shadow(radius: 10, y: 3)
     }
 
     private var byteText: String {

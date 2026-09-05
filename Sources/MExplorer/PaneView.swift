@@ -146,9 +146,14 @@ struct PaneView: View {
         .lineLimit(1)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(model.activeSide == side
-                    ? Color.accentColor.opacity(0.06)
-                    : Color(nsColor: .windowBackgroundColor))
+        .background(alignment: .center) {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                if model.activeSide == side {
+                    Rectangle().fill(Color.accentColor.opacity(0.08))
+                }
+            }
+        }
     }
 
     /// Finder식 컨텍스트 메뉴

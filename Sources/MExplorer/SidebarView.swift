@@ -93,7 +93,7 @@ struct SidebarView: View {
             .padding(8)
         }
         .frame(maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .glassBar()
         .onAppear { model.refreshVolumes() }
     }
 

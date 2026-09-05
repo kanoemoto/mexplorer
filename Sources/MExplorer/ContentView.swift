@@ -12,39 +12,39 @@ struct ContentView: View {
             TopToolbar()
             Divider()
             GeometryReader { geo in
-                let dividerW: CGFloat = 8
+                let sidebarW = CGFloat(settings.sidebarWidth)
                 let previewW = model.showPreview ? CGFloat(settings.previewWidth) : 0
-                let dividerCount: CGFloat = model.showPreview ? 3 : 2
-                let panesTotal = max(320, geo.size.width - CGFloat(settings.sidebarWidth)
-                                     - previewW - dividerW * dividerCount)
-                let leftW = panesTotal * settings.centerFraction
-                let rightW = panesTotal - leftW
+                let panesArea = max(320, geo.size.width - sidebarW - previewW)
+                let leftW = panesArea * settings.centerFraction
+                let rightW = panesArea - leftW
+                let b1 = sidebarW                 // 사이드바 | 좌패인
+                let b2 = sidebarW + leftW         // 좌패인 | 우패인 (센터)
+                let b3 = sidebarW + leftW + rightW // 우패인 | 프리뷰
 
-                HStack(spacing: 0) {
-                    SidebarView()
-                        .frame(width: CGFloat(settings.sidebarWidth))
-                    ResizeDivider { dx in
-                        settings.sidebarWidth = min(360, max(150, settings.sidebarWidth + dx))
+                ZStack(alignment: .topLeading) {
+                    HStack(spacing: 0) {
+                        SidebarView().frame(width: sidebarW)
+                        PaneView(side: .left).frame(width: leftW)
+                        PaneView(side: .right).frame(width: rightW)
+                        if model.showPreview {
+                            PreviewPane().frame(width: previewW)
+                        }
                     }
-                    PaneView(side: .left)
-                        .frame(width: leftW)
-                    ResizeDivider(onDrag: { dx in
-                        let fraction = settings.centerFraction + dx / panesTotal
-                        settings.centerFraction = min(0.8, max(0.2, fraction))
-                    }, onEnded: {
-                        // 센터 마그넷: 놓을 때 중앙 근처면 정확히 반으로 스냅
-                        if abs(settings.centerFraction - 0.5) < 0.06 {
-                            settings.centerFraction = 0.5
-                        }
-                    })
-                    PaneView(side: .right)
-                        .frame(width: rightW)
+                    // 경계 위에 리사이즈 핸들을 오버레이(Table보다 위 → 히트테스트 우선)
+                    handle(at: b1, base: settings.sidebarWidth, range: 150...360) {
+                        settings.sidebarWidth = $0
+                    }
+                    handle(at: b2, base: Double(leftW),
+                           range: Double(panesArea) * 0.2...Double(panesArea) * 0.8,
+                           onChange: { settings.centerFraction = $0 / Double(panesArea) },
+                           onEnded: {
+                               var f = $0 / Double(panesArea)
+                               if abs(f - 0.5) < 0.06 { f = 0.5 } // 센터 마그넷
+                               settings.centerFraction = f
+                           })
                     if model.showPreview {
-                        ResizeDivider { dx in
-                            settings.previewWidth = min(520, max(220, settings.previewWidth - dx))
-                        }
-                        PreviewPane()
-                            .frame(width: previewW)
+                        handle(at: b3, base: settings.previewWidth, range: 220...520,
+                               invert: true) { settings.previewWidth = $0 }
                     }
                 }
             }
@@ -91,7 +91,7 @@ struct ContentView: View {
                     }
                 }
                 .padding(10)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                .glassPanel(cornerRadius: 10)
                 .padding(12)
             }
         }
@@ -103,5 +103,16 @@ struct ContentView: View {
         }
         .frame(minWidth: 960, minHeight: 520)
         .onAppear { MenuBarController.shared.apply() }
+    }
+
+    /// 경계 x 위에 배치되는 리사이즈 핸들 오버레이
+    private func handle(at x: CGFloat, base: Double, range: ClosedRange<Double>,
+                        invert: Bool = false,
+                        onChange: @escaping (Double) -> Void,
+                        onEnded: ((Double) -> Void)? = nil) -> some View {
+        ResizeDivider(base: base, range: range, invert: invert,
+                      onChange: onChange, onEnded: onEnded)
+            .frame(maxHeight: .infinity)
+            .offset(x: x - 4)
     }
 }

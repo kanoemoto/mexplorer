@@ -30,7 +30,7 @@ struct PreviewPane: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .glassBar()
     }
 
     @ViewBuilder

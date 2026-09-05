@@ -58,7 +58,7 @@ struct TopToolbar: View {
                 TextField(L("Search"), text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
-                    .frame(width: 150)
+                    .frame(maxWidth: .infinity)
                     .onSubmit {
                         let q = searchText.trimmingCharacters(in: .whitespaces)
                         if !q.isEmpty { model.runSearch(query: q) }
@@ -76,16 +76,12 @@ struct TopToolbar: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Color(nsColor: .textBackgroundColor),
-                        in: RoundedRectangle(cornerRadius: 7))
-            .overlay(
-                RoundedRectangle(cornerRadius: 7)
-                    .stroke(Color(nsColor: .separatorColor), lineWidth: 0.5)
-            )
+            .frame(width: 190)
+            .glassPanel(cornerRadius: 8)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .glassBar()
     }
 
     @ViewBuilder

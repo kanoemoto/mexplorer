@@ -60,9 +60,14 @@ struct PathBar: View {
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(model.activeSide == side
-                    ? Color.accentColor.opacity(0.08)
-                    : Color.clear)
+        .background(alignment: .center) {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                if model.activeSide == side {
+                    Rectangle().fill(Color.accentColor.opacity(0.10))
+                }
+            }
+        }
     }
 
     private func breadcrumbs() -> [URL] {
