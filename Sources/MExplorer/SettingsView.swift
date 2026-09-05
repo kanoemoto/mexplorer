@@ -28,9 +28,29 @@ struct SettingsView: View {
 
 private struct GeneralSettingsView: View {
     @State private var settings = SettingsStore.shared
+    @State private var launchAtLogin = LoginItemService.isEnabled
+    @State private var loginError: String?
 
     var body: some View {
         Form {
+            Section {
+                Toggle(L("Launch at Login"), isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, newValue in
+                        do {
+                            try LoginItemService.setEnabled(newValue)
+                            loginError = nil
+                        } catch {
+                            loginError = error.localizedDescription
+                            launchAtLogin = LoginItemService.isEnabled
+                        }
+                    }
+                Toggle(L("Restore Last Session"), isOn: $settings.restoreLastSession)
+                if let loginError {
+                    Text(loginError)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
             Section {
                 Toggle(L("Keep Folders on Top"), isOn: $settings.keepFoldersOnTop)
             }

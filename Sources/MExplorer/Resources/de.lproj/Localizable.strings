@@ -127,3 +127,7 @@
 "Rename Workspace" = "Arbeitsbereich umbenennen";
 "Workspace name" = "Name des Arbeitsbereichs";
 "Delete" = "Löschen";
+"Launch at Login" = "Beim Anmelden öffnen";
+"Restore Last Session" = "Letzte Sitzung wiederherstellen";
+"Open in Terminal" = "Im Terminal öffnen";
+"Open in Text Editor" = "Im Texteditor öffnen";

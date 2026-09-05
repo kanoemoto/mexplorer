@@ -127,3 +127,7 @@
 "Rename Workspace" = "Renombrar espacio de trabajo";
 "Workspace name" = "Nombre del espacio";
 "Delete" = "Eliminar";
+"Launch at Login" = "Abrir al iniciar sesión";
+"Restore Last Session" = "Restaurar última sesión";
+"Open in Terminal" = "Abrir en Terminal";
+"Open in Text Editor" = "Abrir en editor de texto";

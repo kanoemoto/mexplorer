@@ -64,16 +64,20 @@ final class AppModel {
     var activePane: PaneModel { activeSide == .left ? leftPane : rightPane }
     var inactivePane: PaneModel { activeSide == .left ? rightPane : leftPane }
 
+    private static let sessionLeftKey = "session.left"
+    private static let sessionRightKey = "session.right"
+
     init() {
         showPermissionSetup = !UserDefaults.standard.bool(forKey: Self.permissionSetupShownKey)
         let home = FileManager.default.homeDirectoryForCurrentUser
-        leftPane = PaneModel(url: home)
-        rightPane = PaneModel(url: home)
+        let (leftURL, rightURL) = Self.initialPanePaths(home: home)
+        leftPane = PaneModel(url: leftURL)
+        rightPane = PaneModel(url: rightURL)
         tags = TagService.finderTags()
         volumes = VolumeService.mountedVolumes()
         loadPersisted()
-        leftPane.onVisit = { [weak self] in self?.addRecent($0) }
-        rightPane.onVisit = { [weak self] in self?.addRecent($0) }
+        leftPane.onVisit = { [weak self] in self?.addRecent($0); self?.saveSession() }
+        rightPane.onVisit = { [weak self] in self?.addRecent($0); self?.saveSession() }
         SettingsStore.shared.onListingAffectingChange = { [weak self] in
             self?.leftPane.resort()
             self?.rightPane.resort()
@@ -99,6 +103,48 @@ final class AppModel {
 
     func pane(for side: PaneSide) -> PaneModel {
         side == .left ? leftPane : rightPane
+    }
+
+    // MARK: - 세션 복원
+
+    private static func initialPanePaths(home: URL) -> (URL, URL) {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "restoreLastSession"),
+              let left = defaults.string(forKey: sessionLeftKey),
+              let right = defaults.string(forKey: sessionRightKey) else {
+            return (home, home)
+        }
+        let fm = FileManager.default
+        func dir(_ path: String) -> URL {
+            var isDir: ObjCBool = false
+            return fm.fileExists(atPath: path, isDirectory: &isDir) && isDir.boolValue
+                ? URL(fileURLWithPath: path) : home
+        }
+        return (dir(left), dir(right))
+    }
+
+    private func saveSession() {
+        UserDefaults.standard.set(leftPane.url.path, forKey: Self.sessionLeftKey)
+        UserDefaults.standard.set(rightPane.url.path, forKey: Self.sessionRightKey)
+    }
+
+    // MARK: - 외부 앱에서 열기
+
+    func openInTerminal(_ url: URL) {
+        let folder = isDirectory(url) ? url : url.deletingLastPathComponent()
+        let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+        NSWorkspace.shared.open([folder], withApplicationAt: terminal,
+                                configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    func openInTextEditor(_ url: URL) {
+        let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
+        NSWorkspace.shared.open([url], withApplicationAt: textEdit,
+                                configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
     }
 
     func switchPane() {

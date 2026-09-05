@@ -127,3 +127,7 @@
 "Rename Workspace" = "워크스페이스 이름 변경";
 "Workspace name" = "워크스페이스 이름";
 "Delete" = "삭제";
+"Launch at Login" = "로그인 시 실행";
+"Restore Last Session" = "마지막 세션 복원";
+"Open in Terminal" = "터미널에서 열기";
+"Open in Text Editor" = "텍스트 편집기에서 열기";

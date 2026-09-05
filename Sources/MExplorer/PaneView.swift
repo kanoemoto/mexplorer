@@ -211,6 +211,18 @@ struct PaneView: View {
                     Label(L("Share"), systemImage: "square.and.arrow.up")
                 }
                 Button {
+                    model.openInTerminal(url)
+                } label: {
+                    Label(L("Open in Terminal"), systemImage: "terminal")
+                }
+                if !isDirectory(url) {
+                    Button {
+                        model.openInTextEditor(url)
+                    } label: {
+                        Label(L("Open in Text Editor"), systemImage: "text.cursor")
+                    }
+                }
+                Button {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 } label: {
                     Label(L("Reveal in Finder"), systemImage: "magnifyingglass")
@@ -243,6 +255,11 @@ struct PaneView: View {
             }
             .disabled(!model.canPaste)
             Divider()
+            Button {
+                model.openInTerminal(pane.url)
+            } label: {
+                Label(L("Open in Terminal"), systemImage: "terminal")
+            }
             Button {
                 model.sheet = .info(pane.url)
             } label: {
