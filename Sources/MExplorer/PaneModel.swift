@@ -106,7 +106,11 @@ final class PaneModel {
     }
 
     private func applySort() {
-        items = DirectoryLister.sorted(rawItems, using: sortOrder,
+        var source = rawItems
+        if !SettingsStore.shared.showDSStore {
+            source = source.filter { $0.name != ".DS_Store" }
+        }
+        items = DirectoryLister.sorted(source, using: sortOrder,
                                        foldersFirst: SettingsStore.shared.keepFoldersOnTop)
     }
 

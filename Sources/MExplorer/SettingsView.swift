@@ -55,6 +55,7 @@ private struct GeneralSettingsView: View {
                 Toggle(L("Keep Folders on Top"), isOn: $settings.keepFoldersOnTop)
                 Toggle(L("Use Thumbnails"), isOn: $settings.useThumbnails)
                 Toggle(L("Show Folder Sizes"), isOn: $settings.showFolderSizes)
+                Toggle(L("Sound Effects"), isOn: $settings.soundEffects)
             }
             Section(L("Date Format")) {
                 Picker(L("Date Format"), selection: $settings.dateStyle) {
@@ -79,6 +80,9 @@ private struct AppearanceSettingsView: View {
             Section {
                 Picker(L("Appearance"), selection: $settings.appearance) {
                     ForEach(AppAppearance.allCases) { Text(L($0.titleKey)).tag($0) }
+                }
+                Picker(L("Path Bar Style"), selection: $settings.pathBarStyle) {
+                    ForEach(PathBarStyle.allCases) { Text(L($0.titleKey)).tag($0) }
                 }
                 Picker(L("Language"), selection: Binding(
                     get: { L10n.shared.code },
@@ -160,6 +164,7 @@ private struct AdvancedSettingsView: View {
             }
             Section {
                 Toggle(L("Confirm before Dropping Files"), isOn: $settings.confirmDrops)
+                Toggle(L("Show .DS_Store Files"), isOn: $settings.showDSStore)
             }
             Section(L("Permissions")) {
                 Button(L("Set Up Permissions…")) {

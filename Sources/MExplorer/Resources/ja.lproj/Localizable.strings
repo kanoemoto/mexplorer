@@ -140,3 +140,7 @@
 "Enable Arrow Key Navigation" = "矢印キーナビゲーション";
 "Confirm before Dropping Files" = "ドロップ前に確認";
 "Copy %d items here?" = "%d項目をここにコピーしますか？";
+"Path Bar Style" = "パスバーのスタイル";
+"Breadcrumb" = "パンくず";
+"Sound Effects" = "サウンド効果";
+"Show .DS_Store Files" = ".DS_Store ファイルを表示";

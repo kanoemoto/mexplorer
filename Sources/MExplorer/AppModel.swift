@@ -430,7 +430,11 @@ final class AppModel {
             }
             await MainActor.run {
                 self.isBusy = false
-                if let failure { self.alertMessage = failure }
+                if let failure {
+                    self.alertMessage = failure
+                } else if SettingsStore.shared.soundEffects {
+                    NSSound(named: "Pop")?.play()
+                }
                 self.leftPane.refresh()
                 self.rightPane.refresh()
             }

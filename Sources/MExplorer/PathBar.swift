@@ -4,6 +4,7 @@ import MExplorerCore
 /// 패인 상단의 브레드크럼 + 뒤로/앞으로/위로 버튼.
 struct PathBar: View {
     @Environment(AppModel.self) private var model
+    @State private var settings = SettingsStore.shared
     let side: PaneSide
 
     private var pane: PaneModel { model.pane(for: side) }
@@ -40,6 +41,13 @@ struct PathBar: View {
                 Label(title, systemImage: "magnifyingglass")
                     .font(.callout)
                     .padding(.leading, 4)
+            } else if settings.pathBarStyle == .fullPath {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Text(pane.url.path)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .padding(.leading, 4)
+                }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 2) {

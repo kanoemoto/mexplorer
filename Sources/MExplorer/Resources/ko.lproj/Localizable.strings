@@ -140,3 +140,7 @@
 "Enable Arrow Key Navigation" = "화살표 키 내비게이션";
 "Confirm before Dropping Files" = "드롭 전 확인";
 "Copy %d items here?" = "%d개 항목을 여기로 복사할까요?";
+"Path Bar Style" = "경로 바 스타일";
+"Breadcrumb" = "브레드크럼";
+"Sound Effects" = "사운드 효과";
+"Show .DS_Store Files" = ".DS_Store 파일 표시";

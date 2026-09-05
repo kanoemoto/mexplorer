@@ -140,3 +140,7 @@
 "Enable Arrow Key Navigation" = "Enable Arrow Key Navigation";
 "Confirm before Dropping Files" = "Confirm before Dropping Files";
 "Copy %d items here?" = "Copy %d items here?";
+"Path Bar Style" = "Path Bar Style";
+"Breadcrumb" = "Breadcrumb";
+"Sound Effects" = "Sound Effects";
+"Show .DS_Store Files" = "Show .DS_Store Files";

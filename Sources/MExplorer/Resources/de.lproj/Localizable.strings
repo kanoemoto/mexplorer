@@ -140,3 +140,7 @@
 "Enable Arrow Key Navigation" = "Pfeiltasten-Navigation";
 "Confirm before Dropping Files" = "Vor dem Ablegen bestätigen";
 "Copy %d items here?" = "%d Objekte hierher kopieren?";
+"Path Bar Style" = "Pfadleisten-Stil";
+"Breadcrumb" = "Brotkrumen";
+"Sound Effects" = "Klangeffekte";
+"Show .DS_Store Files" = ".DS_Store-Dateien anzeigen";

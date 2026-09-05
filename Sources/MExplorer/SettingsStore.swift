@@ -34,6 +34,17 @@ enum DateDisplayStyle: String, CaseIterable, Identifiable {
     }
 }
 
+enum PathBarStyle: String, CaseIterable, Identifiable {
+    case breadcrumb, fullPath
+    var id: String { rawValue }
+    var titleKey: String {
+        switch self {
+        case .breadcrumb: "Breadcrumb"
+        case .fullPath: "Full Path"
+        }
+    }
+}
+
 enum PathCopyStyle: String, CaseIterable, Identifiable {
     case posixPath, name, fileURL
     var id: String { rawValue }
@@ -99,6 +110,13 @@ final class SettingsStore {
     var showFoldersInBold: Bool { didSet { setBool(showFoldersInBold, "showFoldersInBold") } }
     var dimInactivePanels: Bool { didSet { setBool(dimInactivePanels, "dimInactivePanels") } }
     var showAliasBadges: Bool { didSet { setBool(showAliasBadges, "showAliasBadges") } }
+    var pathBarStyle: PathBarStyle { didSet { setRaw(pathBarStyle, "pathBarStyle") } }
+
+    // General(추가)
+    var soundEffects: Bool { didSet { setBool(soundEffects, "soundEffects") } }
+
+    // Advanced(추가)
+    var showDSStore: Bool { didSet { setBool(showDSStore, "showDSStore"); onListingAffectingChange?() } }
 
     // Control
     var returnOpensFiles: Bool { didSet { setBool(returnOpensFiles, "returnOpensFiles") } }
@@ -145,6 +163,9 @@ final class SettingsStore {
         showFoldersInBold = b("showFoldersInBold", false)
         dimInactivePanels = b("dimInactivePanels", true)
         showAliasBadges = b("showAliasBadges", true)
+        pathBarStyle = PathBarStyle(rawValue: d.string(forKey: "pathBarStyle") ?? "") ?? .breadcrumb
+        soundEffects = b("soundEffects", false)
+        showDSStore = b("showDSStore", false)
         returnOpensFiles = b("returnOpensFiles", true)
         deleteToTrash = b("deleteToTrash", false)
         showDrives = b("sb.drives", true)
