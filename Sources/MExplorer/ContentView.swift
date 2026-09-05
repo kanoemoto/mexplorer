@@ -25,6 +25,10 @@ struct ContentView: View {
         .sheet(item: $model.sheet) { kind in
             InputSheet(kind: kind)
         }
+        .sheet(isPresented: $model.showPermissionSetup,
+               onDismiss: { model.permissionSetupDismissed() }) {
+            PermissionsView()
+        }
         .alert(L("Error"), isPresented: Binding(
             get: { model.alertMessage != nil },
             set: { if !$0 { model.alertMessage = nil } }

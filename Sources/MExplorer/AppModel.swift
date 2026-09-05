@@ -39,6 +39,10 @@ final class AppModel {
     var alertMessage: String?
     var sheet: SheetKind?
     var isBusy = false
+    /// 최초 실행 시 권한 설정 시트 표시 (닫으면 다시 뜨지 않음, 메뉴에서 재호출 가능)
+    var showPermissionSetup: Bool
+
+    private static let permissionSetupShownKey = "didShowPermissionSetup"
 
     private static let favoritesKey = "favorites.paths"
     private static let recentsKey = "recents.paths"
@@ -48,6 +52,7 @@ final class AppModel {
     var inactivePane: PaneModel { activeSide == .left ? rightPane : leftPane }
 
     init() {
+        showPermissionSetup = !UserDefaults.standard.bool(forKey: Self.permissionSetupShownKey)
         let home = FileManager.default.homeDirectoryForCurrentUser
         leftPane = PaneModel(url: home)
         rightPane = PaneModel(url: home)
@@ -56,6 +61,12 @@ final class AppModel {
         loadPersisted()
         leftPane.onVisit = { [weak self] in self?.addRecent($0) }
         rightPane.onVisit = { [weak self] in self?.addRecent($0) }
+    }
+
+    func permissionSetupDismissed() {
+        UserDefaults.standard.set(true, forKey: Self.permissionSetupShownKey)
+        leftPane.refresh()
+        rightPane.refresh()
     }
 
     func pane(for side: PaneSide) -> PaneModel {

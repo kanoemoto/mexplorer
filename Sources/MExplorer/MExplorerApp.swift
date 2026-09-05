@@ -35,6 +35,8 @@ struct MExplorerApp: App {
                     .keyboardShortcut("r", modifiers: .command)
                 Button(L("Move to Trash")) { model.trashSelection() }
                     .keyboardShortcut(.delete, modifiers: .command)
+                Divider()
+                Button(L("Permissions…")) { model.showPermissionSetup = true }
             }
 
             CommandMenu(L("Go")) {

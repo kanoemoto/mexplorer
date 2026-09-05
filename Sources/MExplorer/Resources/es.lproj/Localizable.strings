@@ -55,3 +55,17 @@
 "Move to Trash (⌘⌫)" = "Trasladar a la papelera (⌘⌫)";
 "Go to a folder path (⇧⌘G)" = "Ir a una ruta de carpeta (⇧⌘G)";
 "Toggle the preview panel (⌥⌘P)" = "Mostrar/ocultar el panel de previsualización (⌥⌘P)";
+"Permissions Setup" = "Configurar permisos";
+"MExplorer needs permission to access your files, folders, and disks." = "MExplorer necesita permiso para acceder a tus archivos, carpetas y discos.";
+"Folder Access" = "Acceso a carpetas";
+"Access to Desktop, Documents, and Downloads. macOS will ask once per folder." = "Acceso a Escritorio, Documentos y Descargas. macOS preguntará una vez por carpeta.";
+"Request Access" = "Solicitar acceso";
+"Requesting…" = "Solicitando…";
+"Full Disk Access" = "Acceso total al disco";
+"Needed to browse the entire disk, including system and library folders." = "Necesario para explorar todo el disco, incluidas las carpetas del sistema y de librerías.";
+"Open System Settings" = "Abrir Ajustes del Sistema";
+"Check Again" = "Comprobar de nuevo";
+"Granted" = "Concedido";
+"Not granted" = "No concedido";
+"Continue" = "Continuar";
+"Permissions…" = "Permisos…";

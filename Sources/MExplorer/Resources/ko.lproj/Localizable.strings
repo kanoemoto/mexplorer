@@ -55,3 +55,17 @@
 "Move to Trash (⌘⌫)" = "휴지통으로 이동 (⌘⌫)";
 "Go to a folder path (⇧⌘G)" = "폴더 경로로 이동 (⇧⌘G)";
 "Toggle the preview panel (⌥⌘P)" = "프리뷰 패널 토글 (⌥⌘P)";
+"Permissions Setup" = "권한 설정";
+"MExplorer needs permission to access your files, folders, and disks." = "MExplorer가 파일, 폴더, 디스크에 접근하려면 권한이 필요합니다.";
+"Folder Access" = "폴더 접근";
+"Access to Desktop, Documents, and Downloads. macOS will ask once per folder." = "데스크탑·문서·다운로드 접근. macOS가 폴더마다 한 번씩 묻습니다.";
+"Request Access" = "접근 요청";
+"Requesting…" = "요청 중…";
+"Full Disk Access" = "전체 디스크 접근";
+"Needed to browse the entire disk, including system and library folders." = "시스템·라이브러리 폴더를 포함한 전체 디스크 탐색에 필요합니다.";
+"Open System Settings" = "시스템 설정 열기";
+"Check Again" = "다시 확인";
+"Granted" = "허용됨";
+"Not granted" = "미허용";
+"Continue" = "계속";
+"Permissions…" = "권한 설정…";
