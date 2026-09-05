@@ -3,6 +3,7 @@ import MExplorerCore
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @State private var favoritesTargeted = false
 
     var body: some View {
         ScrollView {
@@ -11,19 +12,31 @@ struct SidebarView: View {
                 ForEach(model.volumes) { volume in
                     row(volume.name,
                         systemImage: volume.isRemovable ? "externaldrive" : "internaldrive",
-                        detail: volume.availableText.map { L("%@ free", $0) }) {
+                        detail: volume.availableText) {
                         model.openInActivePane(volume.url)
                     }
                 }
 
-                sectionHeader(L("Favorites"))
-                ForEach(model.favorites, id: \.self) { url in
-                    row(displayName(url), systemImage: "star") {
-                        model.openInActivePane(url)
+                VStack(alignment: .leading, spacing: 2) {
+                    sectionHeader(L("Favorites"))
+                    ForEach(model.favorites, id: \.self) { url in
+                        favoriteRow(url)
                     }
-                    .contextMenu {
-                        Button(L("Remove from Favorites")) { model.removeFavorite(url) }
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(favoritesTargeted
+                              ? Color.accentColor.opacity(0.15) : .clear)
+                )
+                .dropDestination(for: URL.self) { urls, _ in
+                    let folders = urls.filter { isDirectory($0) }
+                    guard !folders.isEmpty else { return false }
+                    for url in folders {
+                        model.addFavorite(url)
                     }
+                    return true
+                } isTargeted: {
+                    favoritesTargeted = $0
                 }
 
                 sectionHeader(L("Recent"))
@@ -71,6 +84,29 @@ struct SidebarView: View {
             .padding(.horizontal, 6)
             .padding(.top, 12)
             .padding(.bottom, 2)
+    }
+
+    /// 즐겨찾기 행: 폴더의 실제 아이콘 표시
+    private func favoriteRow(_ url: URL) -> some View {
+        Button {
+            model.openInActivePane(url)
+        } label: {
+            HStack(spacing: 6) {
+                Image(nsImage: PaneView.icon(for: url))
+                Text(displayName(url))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SidebarRowButtonStyle())
+        .contextMenu {
+            Button(L("Remove from Favorites")) { model.removeFavorite(url) }
+        }
+    }
+
+    private func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
     }
 
     private func row(_ title: String, systemImage: String,
