@@ -5,6 +5,7 @@ import MExplorerCore
 
 struct PaneView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("showAliasBadges") private var showAliasBadges = true
     let side: PaneSide
 
     private var pane: PaneModel { model.pane(for: side) }
@@ -23,9 +24,10 @@ struct PaneView: View {
             Table(of: FileItem.self, selection: $pane.selection, sortOrder: $pane.sortOrder) {
                 TableColumn(L("Name"), value: \.name, comparator: .localizedStandard) { item in
                     HStack(spacing: 6) {
-                        Image(nsImage: Self.icon(for: item.url))
+                        itemIcon(item)
                         Text(item.name)
                             .foregroundStyle(item.isHidden ? .secondary : .primary)
+                            .italic(showAliasBadges && (item.isAlias || item.isSymlink))
                     }
                 }
                 .width(min: 160)
@@ -236,6 +238,23 @@ struct PaneView: View {
 
     private func appName(_ appURL: URL) -> String {
         FileManager.default.displayName(atPath: appURL.path)
+    }
+
+    /// 파일 아이콘. 얼라이어스/심볼릭 링크는 설정에 따라 화살표 배지 표시.
+    @ViewBuilder
+    private func itemIcon(_ item: FileItem) -> some View {
+        let base = Image(nsImage: Self.icon(for: item.url))
+        if showAliasBadges && (item.isAlias || item.isSymlink) {
+            base.overlay(alignment: .bottomLeading) {
+                Image(systemName: "arrow.up.forward.circle.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(Color.black, Color.white)
+                    .offset(x: -2, y: 2)
+            }
+        } else {
+            base
+        }
     }
 
     private func isDirectory(_ url: URL) -> Bool {

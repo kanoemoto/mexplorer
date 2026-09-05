@@ -61,17 +61,25 @@ struct MExplorerApp: App {
             }
 
             CommandMenu(L("Language")) {
-                Picker(L("Language"), selection: Binding(
-                    get: { L10n.shared.code },
-                    set: { L10n.shared.code = $0 }
-                )) {
-                    ForEach(L10n.supported, id: \.code) { language in
-                        Text(language.name).tag(language.code)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
+                languagePicker
             }
         }
+
+        Settings {
+            SettingsView()
+        }
+    }
+
+    private var languagePicker: some View {
+        Picker(L("Language"), selection: Binding(
+            get: { L10n.shared.code },
+            set: { L10n.shared.code = $0 }
+        )) {
+            ForEach(L10n.supported, id: \.code) { language in
+                Text(language.name).tag(language.code)
+            }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
     }
 }

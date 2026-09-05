@@ -79,3 +79,7 @@
 "Copy" = "Copy";
 "Paste" = "Paste";
 "Share" = "Share";
+"%@ free" = "%@ free";
+"Display" = "Display";
+"Show aliases as aliases" = "Show aliases as aliases";
+"Aliases and symbolic links are shown in italics with an arrow badge." = "Aliases and symbolic links are shown in italics with an arrow badge.";

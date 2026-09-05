@@ -79,3 +79,7 @@
 "Copy" = "コピー";
 "Paste" = "ペースト";
 "Share" = "共有";
+"%@ free" = "%@ 空き";
+"Display" = "表示";
+"Show aliases as aliases" = "エイリアスをエイリアスとして表示";
+"Aliases and symbolic links are shown in italics with an arrow badge." = "エイリアスとシンボリックリンクを斜体と矢印バッジで表示します。";

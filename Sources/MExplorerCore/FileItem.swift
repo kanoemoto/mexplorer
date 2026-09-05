@@ -11,12 +11,14 @@ public struct FileItem: Identifiable, Hashable, Sendable {
     public let kind: String
     public let isHidden: Bool
     public let isSymlink: Bool
+    /// Finder 가상본(alias) 또는 심볼릭 링크
+    public let isAlias: Bool
 
     public var id: URL { url }
 
     public init(url: URL, name: String, isDirectory: Bool, size: Int64?,
                 modified: Date?, created: Date?, kind: String,
-                isHidden: Bool, isSymlink: Bool) {
+                isHidden: Bool, isSymlink: Bool, isAlias: Bool = false) {
         self.url = url
         self.name = name
         self.isDirectory = isDirectory
@@ -26,6 +28,7 @@ public struct FileItem: Identifiable, Hashable, Sendable {
         self.kind = kind
         self.isHidden = isHidden
         self.isSymlink = isSymlink
+        self.isAlias = isAlias
     }
 
     /// 정렬용 (디렉토리는 크기 미표시 → -1)

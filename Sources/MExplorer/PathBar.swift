@@ -90,6 +90,6 @@ struct PathBar: View {
     }
 
     private func label(for url: URL) -> String {
-        url.path == "/" ? "/" : url.lastPathComponent
+        VolumeService.volumeName(forRoot: url) ?? url.lastPathComponent
     }
 }

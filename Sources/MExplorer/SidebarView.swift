@@ -10,7 +10,8 @@ struct SidebarView: View {
                 sectionHeader(L("Drives"))
                 ForEach(model.volumes) { volume in
                     row(volume.name,
-                        systemImage: volume.isRemovable ? "externaldrive" : "internaldrive") {
+                        systemImage: volume.isRemovable ? "externaldrive" : "internaldrive",
+                        detail: volume.availableText.map { L("%@ free", $0) }) {
                         model.openInActivePane(volume.url)
                     }
                 }
@@ -73,6 +74,7 @@ struct SidebarView: View {
     }
 
     private func row(_ title: String, systemImage: String,
+                     detail: String? = nil,
                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
@@ -82,6 +84,12 @@ struct SidebarView: View {
                 Text(title)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -89,8 +97,13 @@ struct SidebarView: View {
     }
 
     private func displayName(_ url: URL) -> String {
-        url.path == FileManager.default.homeDirectoryForCurrentUser.path
-            ? L("Home") : url.lastPathComponent
+        if url.path == FileManager.default.homeDirectoryForCurrentUser.path {
+            return L("Home")
+        }
+        if let volumeName = VolumeService.volumeName(forRoot: url) {
+            return volumeName
+        }
+        return url.lastPathComponent
     }
 
     private func tagColor(_ name: String) -> Color {

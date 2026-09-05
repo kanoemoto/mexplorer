@@ -88,7 +88,7 @@ final class AppModel {
     func open(_ item: FileItem, in side: PaneSide) {
         activeSide = side
         var destination = item.url
-        if item.isSymlink,
+        if item.isSymlink || item.isAlias,
            let resolved = try? URL(resolvingAliasFileAt: item.url) {
             destination = resolved
         }
