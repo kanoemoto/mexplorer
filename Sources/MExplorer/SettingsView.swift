@@ -45,6 +45,9 @@ private struct GeneralSettingsView: View {
                         }
                     }
                 Toggle(L("Restore Last Session"), isOn: $settings.restoreLastSession)
+                Toggle(L("Show Menu Bar Icon"), isOn: $settings.showMenuBarIcon)
+                Toggle(L("Hide Dock Icon"), isOn: $settings.hideDockIcon)
+                    .disabled(!settings.showMenuBarIcon)
                 if let loginError {
                     Text(loginError)
                         .font(.caption)

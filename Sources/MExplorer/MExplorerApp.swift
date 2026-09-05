@@ -11,6 +11,7 @@ struct MExplorerApp: App {
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         SettingsStore.shared.applyAppearance()
+        MenuBarController.shared.apply()
         _model = State(initialValue: AppModel())
     }
 

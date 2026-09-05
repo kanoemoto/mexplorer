@@ -144,3 +144,7 @@
 "Breadcrumb" = "パンくず";
 "Sound Effects" = "サウンド効果";
 "Show .DS_Store Files" = ".DS_Store ファイルを表示";
+"Show Menu Bar Icon" = "メニューバーアイコンを表示";
+"Hide Dock Icon" = "Dockアイコンを隠す";
+"Show MExplorer" = "MExplorerを表示";
+"Quit" = "終了";

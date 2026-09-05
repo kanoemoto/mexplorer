@@ -144,3 +144,7 @@
 "Breadcrumb" = "Migas de pan";
 "Sound Effects" = "Efectos de sonido";
 "Show .DS_Store Files" = "Mostrar archivos .DS_Store";
+"Show Menu Bar Icon" = "Mostrar icono en barra de menús";
+"Hide Dock Icon" = "Ocultar icono del Dock";
+"Show MExplorer" = "Mostrar MExplorer";
+"Quit" = "Salir";

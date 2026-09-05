@@ -96,6 +96,8 @@ final class SettingsStore {
     var keepFoldersOnTop: Bool { didSet { set(oldValue, keepFoldersOnTop, "keepFoldersOnTop", listing: true) } }
     var dateStyle: DateDisplayStyle { didSet { setRaw(dateStyle, "dateStyle") } }
     var restoreLastSession: Bool { didSet { setBool(restoreLastSession, "restoreLastSession") } }
+    var showMenuBarIcon: Bool { didSet { setBool(showMenuBarIcon, "showMenuBarIcon"); MenuBarController.shared.apply() } }
+    var hideDockIcon: Bool { didSet { setBool(hideDockIcon, "hideDockIcon"); MenuBarController.shared.apply() } }
     var useThumbnails: Bool { didSet { setBool(useThumbnails, "useThumbnails") } }
     var showFolderSizes: Bool { didSet { setBool(showFolderSizes, "showFolderSizes") } }
 
@@ -155,6 +157,8 @@ final class SettingsStore {
         keepFoldersOnTop = b("keepFoldersOnTop", true)
         dateStyle = DateDisplayStyle(rawValue: d.string(forKey: "dateStyle") ?? "") ?? .short
         restoreLastSession = b("restoreLastSession", false)
+        showMenuBarIcon = b("showMenuBarIcon", false)
+        hideDockIcon = b("hideDockIcon", false)
         useThumbnails = b("useThumbnails", true)
         showFolderSizes = b("showFolderSizes", false)
         arrowKeyNavigation = b("arrowKeyNavigation", false)

@@ -68,6 +68,7 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 500)
+        .onAppear { MenuBarController.shared.apply() }
     }
 
     @ToolbarContentBuilder

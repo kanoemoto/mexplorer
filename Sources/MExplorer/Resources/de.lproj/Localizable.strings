@@ -144,3 +144,7 @@
 "Breadcrumb" = "Brotkrumen";
 "Sound Effects" = "Klangeffekte";
 "Show .DS_Store Files" = ".DS_Store-Dateien anzeigen";
+"Show Menu Bar Icon" = "Menüleistensymbol anzeigen";
+"Hide Dock Icon" = "Dock-Symbol ausblenden";
+"Show MExplorer" = "MExplorer anzeigen";
+"Quit" = "Beenden";
