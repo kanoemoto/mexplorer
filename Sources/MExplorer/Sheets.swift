@@ -39,6 +39,7 @@ struct InputSheet: View {
         case .newFile: L("New File")
         case .rename: L("Rename")
         case .goTo: L("Go to Folder")
+        case .info: ""
         }
     }
 
@@ -48,6 +49,7 @@ struct InputSheet: View {
         case .newFile: L("File name")
         case .rename: L("New name")
         case .goTo: L("~/Documents or /Users/…")
+        case .info: ""
         }
     }
 
@@ -66,6 +68,7 @@ struct InputSheet: View {
         case .newFile: model.createFile(named: value)
         case .rename(let url): model.rename(url, to: value)
         case .goTo: model.goTo(path: value)
+        case .info: break
         }
         dismiss()
     }

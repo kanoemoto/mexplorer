@@ -69,3 +69,13 @@
 "Not granted" = "미허용";
 "Continue" = "계속";
 "Permissions…" = "권한 설정…";
+"Open" = "열기";
+"Open With" = "다음으로 열기";
+"Get Info" = "정보 가져오기";
+"Compress" = "압축";
+"Duplicate" = "복제";
+"Make Alias" = "가상본 만들기";
+"Quick Look" = "훑어보기";
+"Copy" = "복사";
+"Paste" = "붙여넣기";
+"Share" = "공유";

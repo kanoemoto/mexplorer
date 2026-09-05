@@ -96,6 +96,39 @@ final class FileOperationsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: renamed.path))
     }
 
+    func testDuplicateCreatesUniqueCopy() throws {
+        let source = try makeFile("dup.txt", in: workDir, contents: "data")
+        let results = try FileOperations.duplicate(items: [source])
+        XCTAssertEqual(results.first?.lastPathComponent, "dup 2.txt")
+        XCTAssertEqual(
+            try String(contentsOf: results[0], encoding: .utf8), "data")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    func testCompressSingleItem() throws {
+        let source = try makeFile("z.txt", in: workDir)
+        let zip = try FileOperations.compress(items: [source], in: workDir)
+        XCTAssertEqual(zip.lastPathComponent, "z.zip")
+        let size = try FileManager.default.attributesOfItem(atPath: zip.path)[.size] as? Int ?? 0
+        XCTAssertGreaterThan(size, 0)
+    }
+
+    func testCompressMultipleItemsMakesArchive() throws {
+        let a = try makeFile("a1.txt", in: workDir)
+        let b = try makeFile("b1.txt", in: workDir)
+        let zip = try FileOperations.compress(items: [a, b], in: workDir)
+        XCTAssertEqual(zip.lastPathComponent, "Archive.zip")
+    }
+
+    func testMakeAlias() throws {
+        let source = try makeFile("target.txt", in: workDir)
+        let alias = try FileOperations.makeAlias(for: source, in: workDir)
+        XCTAssertEqual(alias.lastPathComponent, "target.txt alias")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: alias.path))
+        let resolved = try URL(resolvingAliasFileAt: alias)
+        XCTAssertEqual(resolved.standardizedFileURL.lastPathComponent, "target.txt")
+    }
+
     func testCopyDirectoryRecursively() throws {
         let sub = workDir.appendingPathComponent("sub")
         try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: false)

@@ -12,6 +12,7 @@ enum SheetKind: Identifiable {
     case newFile
     case rename(URL)
     case goTo
+    case info(URL)
 
     var id: String {
         switch self {
@@ -19,6 +20,7 @@ enum SheetKind: Identifiable {
         case .newFile: "newFile"
         case .rename: "rename"
         case .goTo: "goTo"
+        case .info: "info"
         }
     }
 }
@@ -187,6 +189,104 @@ final class AppModel {
         runOperation {
             try FileOperations.rename(url, to: newName)
         }
+    }
+
+    // MARK: - Finder식 컨텍스트 메뉴 동작
+
+    /// 열기: 폴더는 해당 패인에서 진입, 파일은 기본 앱으로
+    func open(urls: Set<URL>, in side: PaneSide) {
+        activeSide = side
+        let pane = pane(for: side)
+        for url in urls {
+            if let item = pane.items.first(where: { $0.url == url }) {
+                open(item, in: side)
+            }
+        }
+    }
+
+    /// "다음으로 열기" 후보 앱 목록 (기본 앱이 맨 앞)
+    func applications(toOpen url: URL) -> [URL] {
+        var apps = NSWorkspace.shared.urlsForApplications(toOpen: url)
+        if let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url),
+           let index = apps.firstIndex(of: defaultApp) {
+            apps.move(fromOffsets: IndexSet(integer: index), toOffset: 0)
+        }
+        return Array(apps.prefix(20))
+    }
+
+    func open(urls: [URL], with appURL: URL) {
+        NSWorkspace.shared.open(urls, withApplicationAt: appURL,
+                                configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    func copyToPasteboard(urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls as [NSURL])
+    }
+
+    var canPaste: Bool {
+        NSPasteboard.general.canReadObject(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        )
+    }
+
+    func pasteIntoActivePane() {
+        guard activePane.virtualTitle == nil else { return }
+        guard let objects = NSPasteboard.general.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL], !objects.isEmpty else { return }
+        let destination = activePane.url
+        runOperation {
+            try FileOperations.copy(items: objects, to: destination)
+        }
+    }
+
+    func compress(urls: [URL]) {
+        guard let first = urls.first else { return }
+        let directory = first.deletingLastPathComponent()
+        runOperation {
+            try FileOperations.compress(items: urls, in: directory)
+        }
+    }
+
+    func duplicate(urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        runOperation {
+            try FileOperations.duplicate(items: urls)
+        }
+    }
+
+    func makeAlias(urls: [URL]) {
+        runOperation {
+            for url in urls {
+                try FileOperations.makeAlias(for: url, in: url.deletingLastPathComponent())
+            }
+        }
+    }
+
+    func quickLook(urls: [URL]) {
+        QuickLookManager.shared.show(urls: urls)
+    }
+
+    func hasTag(_ tag: TagInfo, urls: Set<URL>) -> Bool {
+        !urls.isEmpty && urls.allSatisfy { TagService.tags(of: $0).contains(tag.name) }
+    }
+
+    func toggleTag(_ tag: TagInfo, urls: Set<URL>) {
+        for url in urls {
+            do {
+                try TagService.toggleTag(tag.name, on: url)
+            } catch {
+                alertMessage = error.localizedDescription
+                break
+            }
+        }
+        leftPane.refresh()
+        rightPane.refresh()
     }
 
     private func runOperation(_ work: @escaping () throws -> Void) {

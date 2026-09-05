@@ -69,3 +69,13 @@
 "Not granted" = "未許可";
 "Continue" = "続ける";
 "Permissions…" = "権限の設定…";
+"Open" = "開く";
+"Open With" = "このアプリケーションで開く";
+"Get Info" = "情報を見る";
+"Compress" = "圧縮";
+"Duplicate" = "複製";
+"Make Alias" = "エイリアスを作成";
+"Quick Look" = "クイックルック";
+"Copy" = "コピー";
+"Paste" = "ペースト";
+"Share" = "共有";

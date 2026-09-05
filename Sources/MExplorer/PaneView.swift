@@ -81,9 +81,39 @@ struct PaneView: View {
         .simultaneousGesture(TapGesture().onEnded { model.activeSide = side })
     }
 
+    /// Finder식 컨텍스트 메뉴
     @ViewBuilder
     private func contextMenu(for urls: Set<URL>) -> some View {
         if !urls.isEmpty {
+            let urlList = Array(urls)
+            Button(L("Open")) { model.open(urls: urls, in: side) }
+            if urls.count == 1, let url = urls.first {
+                Menu(L("Open With")) {
+                    ForEach(model.applications(toOpen: url), id: \.self) { appURL in
+                        Button(appName(appURL)) {
+                            model.open(urls: urlList, with: appURL)
+                        }
+                    }
+                }
+            }
+            Divider()
+            Button(L("Move to Trash"), role: .destructive) {
+                model.activeSide = side
+                pane.selection = urls
+                model.trashSelection()
+            }
+            Divider()
+            if urls.count == 1, let url = urls.first {
+                Button(L("Get Info")) { model.sheet = .info(url) }
+                Button(L("Rename…")) { model.sheet = .rename(url) }
+            }
+            Button(L("Compress")) { model.compress(urls: urlList) }
+            Button(L("Duplicate")) { model.duplicate(urls: urlList) }
+            Button(L("Make Alias")) { model.makeAlias(urls: urlList) }
+            Button(L("Quick Look")) { model.quickLook(urls: urlList) }
+            Divider()
+            Button(L("Copy")) { model.copyToPasteboard(urls: urlList) }
+            Divider()
             Button(L("Copy to Other Pane")) {
                 model.activeSide = side
                 pane.selection = urls
@@ -95,26 +125,43 @@ struct PaneView: View {
                 model.moveSelectionToOtherPane()
             }
             Divider()
+            Menu(L("Tags")) {
+                ForEach(model.tags) { tag in
+                    Toggle(isOn: Binding(
+                        get: { model.hasTag(tag, urls: urls) },
+                        set: { _ in model.toggleTag(tag, urls: urls) }
+                    )) {
+                        Text(tag.name)
+                    }
+                }
+            }
+            Divider()
             if urls.count == 1, let url = urls.first {
-                Button(L("Rename…")) { model.sheet = .rename(url) }
+                ShareLink(L("Share"), item: url)
                 Button(L("Reveal in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
                 if isDirectory(url) {
                     Button(L("Add to Favorites")) { model.addFavorite(url) }
                 }
-                Divider()
-            }
-            Button(L("Move to Trash"), role: .destructive) {
-                model.activeSide = side
-                pane.selection = urls
-                model.trashSelection()
             }
         } else {
             Button(L("New Folder…")) { model.sheet = .newFolder }
             Button(L("New File…")) { model.sheet = .newFile }
+            Divider()
+            Button(L("Paste")) {
+                model.activeSide = side
+                model.pasteIntoActivePane()
+            }
+            .disabled(!model.canPaste)
+            Divider()
+            Button(L("Get Info")) { model.sheet = .info(pane.url) }
             Button(L("Add to Favorites")) { model.addFavorite(pane.url) }
         }
+    }
+
+    private func appName(_ appURL: URL) -> String {
+        FileManager.default.displayName(atPath: appURL.path)
     }
 
     private func isDirectory(_ url: URL) -> Bool {

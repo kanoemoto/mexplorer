@@ -37,6 +37,22 @@ public enum TagService {
         return mapping[tag.lowercased()] ?? "gray"
     }
 
+    /// 파일에 붙은 Finder 태그 목록
+    public static func tags(of url: URL) -> [String] {
+        (try? url.resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? []
+    }
+
+    /// 파일의 태그를 켜거나 끈다
+    public static func toggleTag(_ tag: String, on url: URL) throws {
+        var current = tags(of: url)
+        if let index = current.firstIndex(of: tag) {
+            current.remove(at: index)
+        } else {
+            current.append(tag)
+        }
+        try (url as NSURL).setResourceValue(current as NSArray, forKey: .tagNamesKey)
+    }
+
     /// Spotlight로 태그가 붙은 파일 검색. 메인 스레드에서 호출.
     @MainActor
     public static func search(tag: String, limit: Int = 500) async -> [URL] {

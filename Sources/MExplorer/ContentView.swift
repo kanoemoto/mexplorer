@@ -23,7 +23,11 @@ struct ContentView: View {
         }
         .toolbar { toolbarContent }
         .sheet(item: $model.sheet) { kind in
-            InputSheet(kind: kind)
+            if case .info(let url) = kind {
+                InfoSheet(url: url)
+            } else {
+                InputSheet(kind: kind)
+            }
         }
         .sheet(isPresented: $model.showPermissionSetup,
                onDismiss: { model.permissionSetupDismissed() }) {
