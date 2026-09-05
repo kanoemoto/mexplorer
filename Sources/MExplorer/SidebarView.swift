@@ -94,6 +94,12 @@ struct SidebarView: View {
                 Text(volume.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if let detail = volume.availableText {
+                    Text(detail)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 // 부팅 볼륨("/")을 제외한 모든 볼륨에 꺼내기 버튼
                 if volume.url.standardizedFileURL.path != "/" {
                     Button {
@@ -105,11 +111,6 @@ struct SidebarView: View {
                     }
                     .buttonStyle(.plain)
                     .help(L("Eject"))
-                } else if let detail = volume.availableText {
-                    Text(detail)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
             }
             .contentShape(Rectangle())

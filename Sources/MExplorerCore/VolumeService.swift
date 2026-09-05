@@ -8,10 +8,17 @@ public struct VolumeItem: Identifiable, Hashable, Sendable {
     public let availableCapacity: Int64?
     public var id: URL { url }
 
+    /// 소수점 없는 용량 표기 (예: "252 GB")
     public var availableText: String? {
-        availableCapacity.map {
-            ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)
+        guard let bytes = availableCapacity else { return nil }
+        let units = ["bytes", "KB", "MB", "GB", "TB", "PB"]
+        var value = Double(bytes)
+        var index = 0
+        while value >= 1000, index < units.count - 1 {
+            value /= 1000
+            index += 1
         }
+        return "\(Int(value.rounded())) \(units[index])"
     }
 }
 
