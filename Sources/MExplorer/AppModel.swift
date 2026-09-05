@@ -13,6 +13,7 @@ enum SheetKind: Identifiable {
     case rename(URL)
     case goTo
     case info(URL)
+    case search
 
     var id: String {
         switch self {
@@ -21,6 +22,7 @@ enum SheetKind: Identifiable {
         case .rename: "rename"
         case .goTo: "goTo"
         case .info: "info"
+        case .search: "search"
         }
     }
 }
@@ -41,8 +43,11 @@ final class AppModel {
     var alertMessage: String?
     var sheet: SheetKind?
     var isBusy = false
+    var isSearching = false
     /// 최초 실행 시 권한 설정 시트 표시 (닫으면 다시 뜨지 않음, 메뉴에서 재호출 가능)
     var showPermissionSetup: Bool
+
+    private var searchTask: Task<Void, Never>?
 
     private static let permissionSetupShownKey = "didShowPermissionSetup"
 
@@ -125,6 +130,39 @@ final class AppModel {
             return
         }
         openInActivePane(URL(fileURLWithPath: expanded))
+    }
+
+    // MARK: - 검색
+
+    func beginSearch() {
+        activeSide = activeSide  // 현재 활성 패인 유지
+        sheet = .search
+    }
+
+    /// 활성 패인의 현재 폴더를 재귀 검색해 결과를 가상 목록으로 표시
+    func runSearch(query: String) {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let root = activePane.url
+        let side = activeSide
+        let options = SettingsStore.shared.searchOptions
+        isSearching = true
+        searchTask?.cancel()
+        searchTask = Task.detached(priority: .userInitiated) {
+            let urls = FileSearchService.search(root: root, query: trimmed, options: options) {
+                Task.isCancelled
+            }
+            await MainActor.run {
+                self.isSearching = false
+                self.pane(for: side).showVirtualListing(
+                    title: L("Search: %@", trimmed), urls: urls)
+            }
+        }
+    }
+
+    func cancelSearch() {
+        searchTask?.cancel()
+        isSearching = false
     }
 
     func selectTag(_ tag: TagInfo) {

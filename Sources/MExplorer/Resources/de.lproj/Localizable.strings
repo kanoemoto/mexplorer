@@ -110,3 +110,14 @@
 "Keyboard shortcuts (read-only)." = "Tastaturkürzel (schreibgeschützt).";
 "Version %@" = "Version %@";
 "Copy Path" = "Pfad kopieren";
+"Find…" = "Suchen…";
+"Search: %@" = "Suche: %@";
+"Search in: %@" = "Suchen in: %@";
+"File name or pattern" = "Dateiname oder Muster";
+"Use Regular Expression" = "Regulären Ausdruck verwenden";
+"Ignore Case" = "Groß-/Kleinschreibung ignorieren";
+"Invalid regular expression." = "Ungültiger regulärer Ausdruck.";
+"Searching…" = "Suche läuft…";
+"Show Top Results" = "Maximale Ergebnisse";
+"Exclude Library and Cache" = "Library und Cache ausschließen";
+"Ignoring these folders will make the search faster." = "Das Ausschließen dieser Ordner beschleunigt die Suche.";

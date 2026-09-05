@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import MExplorerCore
 
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -101,6 +102,17 @@ final class SettingsStore {
     var showTags: Bool { didSet { setBool(showTags, "sb.tags") } }
     var showDiskSpace: Bool { didSet { setBool(showDiskSpace, "sb.diskSpace") } }
 
+    // Search
+    var searchUseRegex: Bool { didSet { setBool(searchUseRegex, "search.useRegex") } }
+    var searchIgnoreCase: Bool { didSet { setBool(searchIgnoreCase, "search.ignoreCase") } }
+    var searchLimit: Int { didSet { defaults.set(searchLimit, forKey: "search.limit") } }
+    var searchExcludeLibraryCache: Bool { didSet { setBool(searchExcludeLibraryCache, "search.excludeLibCache") } }
+
+    var searchOptions: SearchOptions {
+        SearchOptions(useRegex: searchUseRegex, ignoreCase: searchIgnoreCase,
+                      limit: searchLimit, excludeLibraryCache: searchExcludeLibraryCache)
+    }
+
     // Advanced
     var pathCopyStyle: PathCopyStyle { didSet { setRaw(pathCopyStyle, "pathCopyStyle") } }
     var pathJoin: PathJoin { didSet { setRaw(pathJoin, "pathJoin") } }
@@ -125,6 +137,10 @@ final class SettingsStore {
         showRecents = b("sb.recents", true)
         showTags = b("sb.tags", true)
         showDiskSpace = b("sb.diskSpace", true)
+        searchUseRegex = b("search.useRegex", false)
+        searchIgnoreCase = b("search.ignoreCase", true)
+        searchLimit = d.object(forKey: "search.limit") as? Int ?? 500
+        searchExcludeLibraryCache = b("search.excludeLibCache", true)
         pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
         pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
     }

@@ -110,3 +110,14 @@
 "Keyboard shortcuts (read-only)." = "키보드 단축키 (읽기 전용).";
 "Version %@" = "버전 %@";
 "Copy Path" = "경로 복사";
+"Find…" = "찾기…";
+"Search: %@" = "검색: %@";
+"Search in: %@" = "검색 위치: %@";
+"File name or pattern" = "파일 이름 또는 패턴";
+"Use Regular Expression" = "정규식 사용";
+"Ignore Case" = "대소문자 무시";
+"Invalid regular expression." = "정규식이 올바르지 않습니다.";
+"Searching…" = "검색 중…";
+"Show Top Results" = "최대 결과 수";
+"Exclude Library and Cache" = "라이브러리·캐시 제외";
+"Ignoring these folders will make the search faster." = "이 폴더를 제외하면 검색이 빨라집니다.";

@@ -23,10 +23,10 @@ struct ContentView: View {
         }
         .toolbar { toolbarContent }
         .sheet(item: $model.sheet) { kind in
-            if case .info(let url) = kind {
-                InfoSheet(url: url)
-            } else {
-                InputSheet(kind: kind)
+            switch kind {
+            case .info(let url): InfoSheet(url: url)
+            case .search: SearchSheet()
+            default: InputSheet(kind: kind)
             }
         }
         .sheet(isPresented: $model.showPermissionSetup,
@@ -42,10 +42,18 @@ struct ContentView: View {
             Text(model.alertMessage ?? "")
         }
         .overlay(alignment: .bottomTrailing) {
-            if model.isBusy {
-                ProgressView()
-                    .controlSize(.small)
-                    .padding(12)
+            if model.isBusy || model.isSearching {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    if model.isSearching {
+                        Text(L("Searching…")).font(.caption)
+                        Button(L("Cancel")) { model.cancelSearch() }
+                            .controlSize(.small)
+                    }
+                }
+                .padding(10)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                .padding(12)
             }
         }
         .frame(minWidth: 900, minHeight: 500)

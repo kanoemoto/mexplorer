@@ -13,6 +13,8 @@ struct SettingsView: View {
                 .tabItem { Label(L("Control"), systemImage: "hand.tap") }
             SidebarSettingsView()
                 .tabItem { Label(L("Sidebar"), systemImage: "sidebar.left") }
+            SearchSettingsView()
+                .tabItem { Label(L("Search"), systemImage: "magnifyingglass") }
             ShortcutsSettingsView()
                 .tabItem { Label(L("Shortcuts"), systemImage: "command") }
             AdvancedSettingsView()
@@ -136,6 +138,33 @@ private struct AdvancedSettingsView: View {
                 Button(L("Set Up Permissions…")) {
                     model.showPermissionSetup = true
                 }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct SearchSettingsView: View {
+    @State private var settings = SettingsStore.shared
+    private let limits = [100, 200, 500, 1000, 5000]
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(L("Use Regular Expression"), isOn: $settings.searchUseRegex)
+                Toggle(L("Ignore Case"), isOn: $settings.searchIgnoreCase)
+            }
+            Section {
+                Picker(L("Show Top Results"), selection: $settings.searchLimit) {
+                    ForEach(limits, id: \.self) { Text("\($0)").tag($0) }
+                }
+            }
+            Section {
+                Toggle(L("Exclude Library and Cache"), isOn: $settings.searchExcludeLibraryCache)
+            } footer: {
+                Text(L("Ignoring these folders will make the search faster."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

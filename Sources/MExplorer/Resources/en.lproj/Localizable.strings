@@ -110,3 +110,14 @@
 "Keyboard shortcuts (read-only)." = "Keyboard shortcuts (read-only).";
 "Version %@" = "Version %@";
 "Copy Path" = "Copy Path";
+"Find…" = "Find…";
+"Search: %@" = "Search: %@";
+"Search in: %@" = "Search in: %@";
+"File name or pattern" = "File name or pattern";
+"Use Regular Expression" = "Use Regular Expression";
+"Ignore Case" = "Ignore Case";
+"Invalid regular expression." = "Invalid regular expression.";
+"Searching…" = "Searching…";
+"Show Top Results" = "Show Top Results";
+"Exclude Library and Cache" = "Exclude Library and Cache";
+"Ignoring these folders will make the search faster." = "Ignoring these folders will make the search faster.";

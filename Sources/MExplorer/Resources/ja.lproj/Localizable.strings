@@ -110,3 +110,14 @@
 "Keyboard shortcuts (read-only)." = "キーボードショートカット（読み取り専用）。";
 "Version %@" = "バージョン %@";
 "Copy Path" = "パスをコピー";
+"Find…" = "検索…";
+"Search: %@" = "検索: %@";
+"Search in: %@" = "検索場所: %@";
+"File name or pattern" = "ファイル名またはパターン";
+"Use Regular Expression" = "正規表現を使用";
+"Ignore Case" = "大文字小文字を無視";
+"Invalid regular expression." = "正規表現が無効です。";
+"Searching…" = "検索中…";
+"Show Top Results" = "最大表示件数";
+"Exclude Library and Cache" = "ライブラリとキャッシュを除外";
+"Ignoring these folders will make the search faster." = "これらのフォルダを除外すると検索が速くなります。";
