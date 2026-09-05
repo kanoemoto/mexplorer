@@ -3,67 +3,76 @@ import MExplorerCore
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @State private var settings = SettingsStore.shared
     @State private var favoritesTargeted = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                sectionHeader(L("Drives"))
-                ForEach(model.volumes) { volume in
-                    driveRow(volume)
+                if settings.showDrives {
+                    sectionHeader(L("Drives"))
+                    ForEach(model.volumes) { volume in
+                        driveRow(volume)
+                    }
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    sectionHeader(L("Favorites"))
-                    ForEach(model.favorites, id: \.self) { url in
-                        favoriteRow(url)
-                    }
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(favoritesTargeted
-                              ? Color.accentColor.opacity(0.15) : .clear)
-                )
-                .dropDestination(for: URL.self) { urls, _ in
-                    let folders = urls.filter { isDirectory($0) }
-                    guard !folders.isEmpty else { return false }
-                    for url in folders {
-                        model.addFavorite(url)
-                    }
-                    return true
-                } isTargeted: {
-                    favoritesTargeted = $0
-                }
-
-                sectionHeader(L("Recent"))
-                ForEach(model.recents, id: \.self) { url in
-                    row(displayName(url), systemImage: "clock") {
-                        model.openInActivePane(url)
-                    }
-                }
-                if !model.recents.isEmpty {
-                    row(L("Clear History"), systemImage: "xmark.circle") {
-                        model.clearRecents()
-                    }
-                    .foregroundStyle(.secondary)
-                }
-
-                sectionHeader(L("Tags"))
-                ForEach(model.tags) { tag in
-                    Button {
-                        model.selectTag(tag)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "circle.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(tagColor(tag.colorName))
-                            Text(tag.name)
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
+                if settings.showFavorites {
+                    VStack(alignment: .leading, spacing: 2) {
+                        sectionHeader(L("Favorites"))
+                        ForEach(model.favorites, id: \.self) { url in
+                            favoriteRow(url)
                         }
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(SidebarRowButtonStyle())
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(favoritesTargeted
+                                  ? Color.accentColor.opacity(0.15) : .clear)
+                    )
+                    .dropDestination(for: URL.self) { urls, _ in
+                        let folders = urls.filter { isDirectory($0) }
+                        guard !folders.isEmpty else { return false }
+                        for url in folders {
+                            model.addFavorite(url)
+                        }
+                        return true
+                    } isTargeted: {
+                        favoritesTargeted = $0
+                    }
+                }
+
+                if settings.showRecents {
+                    sectionHeader(L("Recent"))
+                    ForEach(model.recents, id: \.self) { url in
+                        row(displayName(url), systemImage: "clock") {
+                            model.openInActivePane(url)
+                        }
+                    }
+                    if !model.recents.isEmpty {
+                        row(L("Clear History"), systemImage: "xmark.circle") {
+                            model.clearRecents()
+                        }
+                        .foregroundStyle(.secondary)
+                    }
+                }
+
+                if settings.showTags {
+                    sectionHeader(L("Tags"))
+                    ForEach(model.tags) { tag in
+                        Button {
+                            model.selectTag(tag)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "circle.fill")
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(tagColor(tag.colorName))
+                                Text(tag.name)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(SidebarRowButtonStyle())
+                    }
                 }
             }
             .padding(8)
@@ -94,7 +103,7 @@ struct SidebarView: View {
                 Text(volume.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if let detail = volume.availableText {
+                if settings.showDiskSpace, let detail = volume.availableText {
                     Text(detail)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)

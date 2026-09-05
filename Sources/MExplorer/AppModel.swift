@@ -63,6 +63,21 @@ final class AppModel {
         loadPersisted()
         leftPane.onVisit = { [weak self] in self?.addRecent($0) }
         rightPane.onVisit = { [weak self] in self?.addRecent($0) }
+        SettingsStore.shared.onListingAffectingChange = { [weak self] in
+            self?.leftPane.resort()
+            self?.rightPane.resort()
+        }
+    }
+
+    /// 설정된 형식으로 경로를 클립보드에 복사
+    func copyPathToPasteboard(urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let settings = SettingsStore.shared
+        let text = urls.map { settings.pathCopyStyle.format($0) }
+            .joined(separator: settings.pathJoin.separator)
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
     }
 
     func permissionSetupDismissed() {

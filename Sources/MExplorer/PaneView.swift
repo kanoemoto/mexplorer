@@ -5,8 +5,10 @@ import MExplorerCore
 
 struct PaneView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("showAliasBadges") private var showAliasBadges = true
+    @State private var settings = SettingsStore.shared
     let side: PaneSide
+
+    private var showAliasBadges: Bool { settings.showAliasBadges }
 
     private var pane: PaneModel { model.pane(for: side) }
     private var isActive: Bool { model.activeSide == side }
@@ -28,6 +30,7 @@ struct PaneView: View {
                         Text(item.name)
                             .foregroundStyle(item.isHidden ? .secondary : .primary)
                             .italic(showAliasBadges && (item.isAlias || item.isSymlink))
+                            .fontWeight(settings.showFoldersInBold && item.isDirectory ? .bold : .regular)
                     }
                 }
                 .width(min: 160)
@@ -40,7 +43,7 @@ struct PaneView: View {
                 .width(min: 60, ideal: 80)
 
                 TableColumn(L("Modified"), value: \.modifiedValue) { item in
-                    Text(item.dateText)
+                    Text(settings.dateText(for: item.modified))
                         .foregroundStyle(.secondary)
                 }
                 .width(min: 100, ideal: 140)
@@ -69,8 +72,20 @@ struct PaneView: View {
             .onChange(of: pane.selection) { _, newValue in
                 if !newValue.isEmpty { model.activeSide = side }
             }
+            .onKeyPress(.return) {
+                guard settings.returnOpensFiles, !pane.selection.isEmpty else { return .ignored }
+                model.open(urls: pane.selection, in: side)
+                return .handled
+            }
+            .onKeyPress(.delete) {
+                guard settings.deleteToTrash, !pane.selection.isEmpty else { return .ignored }
+                model.activeSide = side
+                model.trashSelection()
+                return .handled
+            }
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .opacity(settings.dimInactivePanels && !isActive ? 0.6 : 1)
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(isActive ? Color.accentColor : .clear)
@@ -156,6 +171,11 @@ struct PaneView: View {
                 model.copyToPasteboard(urls: urlList)
             } label: {
                 Label(L("Copy"), systemImage: "doc.on.doc")
+            }
+            Button {
+                model.copyPathToPasteboard(urls: urlList)
+            } label: {
+                Label(L("Copy Path"), systemImage: "doc.on.clipboard")
             }
             Divider()
             Button {

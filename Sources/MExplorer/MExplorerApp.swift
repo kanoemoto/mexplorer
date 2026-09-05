@@ -9,6 +9,7 @@ struct MExplorerApp: App {
         // swift run 실행 시에도 GUI 앱으로 포그라운드에 뜨도록
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        SettingsStore.shared.applyAppearance()
         _model = State(initialValue: AppModel())
     }
 
@@ -67,6 +68,7 @@ struct MExplorerApp: App {
 
         Settings {
             SettingsView()
+                .environment(model)
         }
     }
 

@@ -106,6 +106,12 @@ final class PaneModel {
     }
 
     private func applySort() {
-        items = DirectoryLister.sorted(rawItems, using: sortOrder)
+        items = DirectoryLister.sorted(rawItems, using: sortOrder,
+                                       foldersFirst: SettingsStore.shared.keepFoldersOnTop)
+    }
+
+    /// 설정 변경 등으로 현재 목록만 재정렬
+    func resort() {
+        applySort()
     }
 }

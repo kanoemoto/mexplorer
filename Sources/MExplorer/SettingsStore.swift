@@ -1,0 +1,156 @@
+import AppKit
+import Foundation
+import Observation
+
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var titleKey: String {
+        switch self {
+        case .system: "Follow System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+}
+
+enum DateDisplayStyle: String, CaseIterable, Identifiable {
+    case short, medium, long
+    var id: String { rawValue }
+    var titleKey: String {
+        switch self {
+        case .short: "Short"
+        case .medium: "Medium"
+        case .long: "Long"
+        }
+    }
+    var dateStyle: DateFormatter.Style {
+        switch self {
+        case .short: .short
+        case .medium: .medium
+        case .long: .long
+        }
+    }
+}
+
+enum PathCopyStyle: String, CaseIterable, Identifiable {
+    case posixPath, name, fileURL
+    var id: String { rawValue }
+    var titleKey: String {
+        switch self {
+        case .posixPath: "File Path"
+        case .name: "Name"
+        case .fileURL: "URL"
+        }
+    }
+    func format(_ url: URL) -> String {
+        switch self {
+        case .posixPath: url.path
+        case .name: url.lastPathComponent
+        case .fileURL: url.absoluteString
+        }
+    }
+}
+
+enum PathJoin: String, CaseIterable, Identifiable {
+    case lineBreak, space, comma
+    var id: String { rawValue }
+    var titleKey: String {
+        switch self {
+        case .lineBreak: "Line Break"
+        case .space: "Space"
+        case .comma: "Comma"
+        }
+    }
+    var separator: String {
+        switch self {
+        case .lineBreak: "\n"
+        case .space: " "
+        case .comma: ", "
+        }
+    }
+}
+
+/// 앱 전역 설정의 단일 소스. UserDefaults 백킹, 변경 시 패인 새로고침 콜백.
+@MainActor
+@Observable
+final class SettingsStore {
+    static let shared = SettingsStore()
+
+    /// 목록/정렬에 영향을 주는 설정 변경 시 호출 (AppModel이 등록)
+    var onListingAffectingChange: (() -> Void)?
+
+    // General
+    var keepFoldersOnTop: Bool { didSet { set(oldValue, keepFoldersOnTop, "keepFoldersOnTop", listing: true) } }
+    var dateStyle: DateDisplayStyle { didSet { setRaw(dateStyle, "dateStyle") } }
+
+    // Appearance
+    var appearance: AppAppearance { didSet { setRaw(appearance, "appearance"); applyAppearance() } }
+    var showFoldersInBold: Bool { didSet { setBool(showFoldersInBold, "showFoldersInBold") } }
+    var dimInactivePanels: Bool { didSet { setBool(dimInactivePanels, "dimInactivePanels") } }
+    var showAliasBadges: Bool { didSet { setBool(showAliasBadges, "showAliasBadges") } }
+
+    // Control
+    var returnOpensFiles: Bool { didSet { setBool(returnOpensFiles, "returnOpensFiles") } }
+    var deleteToTrash: Bool { didSet { setBool(deleteToTrash, "deleteToTrash") } }
+
+    // Sidebar sections
+    var showDrives: Bool { didSet { setBool(showDrives, "sb.drives") } }
+    var showFavorites: Bool { didSet { setBool(showFavorites, "sb.favorites") } }
+    var showRecents: Bool { didSet { setBool(showRecents, "sb.recents") } }
+    var showTags: Bool { didSet { setBool(showTags, "sb.tags") } }
+    var showDiskSpace: Bool { didSet { setBool(showDiskSpace, "sb.diskSpace") } }
+
+    // Advanced
+    var pathCopyStyle: PathCopyStyle { didSet { setRaw(pathCopyStyle, "pathCopyStyle") } }
+    var pathJoin: PathJoin { didSet { setRaw(pathJoin, "pathJoin") } }
+
+    private let defaults = UserDefaults.standard
+
+    private init() {
+        let d = UserDefaults.standard
+        func b(_ key: String, _ fallback: Bool) -> Bool {
+            d.object(forKey: key) == nil ? fallback : d.bool(forKey: key)
+        }
+        keepFoldersOnTop = b("keepFoldersOnTop", true)
+        dateStyle = DateDisplayStyle(rawValue: d.string(forKey: "dateStyle") ?? "") ?? .short
+        appearance = AppAppearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
+        showFoldersInBold = b("showFoldersInBold", false)
+        dimInactivePanels = b("dimInactivePanels", true)
+        showAliasBadges = b("showAliasBadges", true)
+        returnOpensFiles = b("returnOpensFiles", true)
+        deleteToTrash = b("deleteToTrash", false)
+        showDrives = b("sb.drives", true)
+        showFavorites = b("sb.favorites", true)
+        showRecents = b("sb.recents", true)
+        showTags = b("sb.tags", true)
+        showDiskSpace = b("sb.diskSpace", true)
+        pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
+        pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
+    }
+
+    func applyAppearance() {
+        switch appearance {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    func dateText(for date: Date?) -> String {
+        guard let date else { return "—" }
+        let formatter = DateFormatter()
+        formatter.dateStyle = dateStyle.dateStyle
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    private func setBool(_ value: Bool, _ key: String) { defaults.set(value, forKey: key) }
+    private func setRaw<T: RawRepresentable>(_ value: T, _ key: String) where T.RawValue == String {
+        defaults.set(value.rawValue, forKey: key)
+    }
+    private func set(_ old: Bool, _ new: Bool, _ key: String, listing: Bool) {
+        defaults.set(new, forKey: key)
+        if listing, old != new { onListingAffectingChange?() }
+    }
+}

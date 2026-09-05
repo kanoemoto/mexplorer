@@ -1,20 +1,207 @@
 import SwiftUI
+import MExplorerCore
 
-/// 앱 설정 (⌘,)
+/// 탭형 통합 설정 창 (⌘,)
 struct SettingsView: View {
-    @AppStorage("showAliasBadges") private var showAliasBadges = true
+    var body: some View {
+        TabView {
+            GeneralSettingsView()
+                .tabItem { Label(L("General"), systemImage: "gearshape") }
+            AppearanceSettingsView()
+                .tabItem { Label(L("Appearance"), systemImage: "paintbrush") }
+            ControlSettingsView()
+                .tabItem { Label(L("Control"), systemImage: "hand.tap") }
+            SidebarSettingsView()
+                .tabItem { Label(L("Sidebar"), systemImage: "sidebar.left") }
+            ShortcutsSettingsView()
+                .tabItem { Label(L("Shortcuts"), systemImage: "command") }
+            AdvancedSettingsView()
+                .tabItem { Label(L("Advanced"), systemImage: "wrench.and.screwdriver") }
+            AboutSettingsView()
+                .tabItem { Label(L("About"), systemImage: "info.circle") }
+        }
+        .frame(width: 520)
+    }
+}
+
+private struct GeneralSettingsView: View {
+    @State private var settings = SettingsStore.shared
 
     var body: some View {
         Form {
-            Section(L("Display")) {
-                Toggle(L("Show aliases as aliases"), isOn: $showAliasBadges)
+            Section {
+                Toggle(L("Keep Folders on Top"), isOn: $settings.keepFoldersOnTop)
+            }
+            Section(L("Date Format")) {
+                Picker(L("Date Format"), selection: $settings.dateStyle) {
+                    ForEach(DateDisplayStyle.allCases) { Text(L($0.titleKey)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                Text(settings.dateText(for: Date()))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AppearanceSettingsView: View {
+    @State private var settings = SettingsStore.shared
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(L("Appearance"), selection: $settings.appearance) {
+                    ForEach(AppAppearance.allCases) { Text(L($0.titleKey)).tag($0) }
+                }
+                Picker(L("Language"), selection: Binding(
+                    get: { L10n.shared.code },
+                    set: { L10n.shared.code = $0 }
+                )) {
+                    ForEach(L10n.supported, id: \.code) { Text($0.name).tag($0.code) }
+                }
+            }
+            Section {
+                Toggle(L("Show Folders in Bold"), isOn: $settings.showFoldersInBold)
+                Toggle(L("Dim Inactive Panels"), isOn: $settings.dimInactivePanels)
+                Toggle(L("Show aliases as aliases"), isOn: $settings.showAliasBadges)
+            } footer: {
                 Text(L("Aliases and symbolic links are shown in italics with an arrow badge."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct ControlSettingsView: View {
+    @State private var settings = SettingsStore.shared
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(L("Use Return to Open Files"), isOn: $settings.returnOpensFiles)
+                Toggle(L("Use Backspace/Delete to Trash Files"), isOn: $settings.deleteToTrash)
+            } footer: {
+                Text(L("Change how keys behave in the file list."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct SidebarSettingsView: View {
+    @State private var settings = SettingsStore.shared
+
+    var body: some View {
+        Form {
+            Section(L("Sections")) {
+                Toggle(L("Drives"), isOn: $settings.showDrives)
+                Toggle(L("Favorites"), isOn: $settings.showFavorites)
+                Toggle(L("Recent"), isOn: $settings.showRecents)
+                Toggle(L("Tags"), isOn: $settings.showTags)
+            }
+            Section {
+                Toggle(L("Available Disk Space"), isOn: $settings.showDiskSpace)
+            } footer: {
+                Text(L("Display the available space for disks in the sidebar."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AdvancedSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var settings = SettingsStore.shared
+
+    var body: some View {
+        Form {
+            Section(L("Path Style for Copying")) {
+                Picker(L("Path Style for Copying"), selection: $settings.pathCopyStyle) {
+                    ForEach(PathCopyStyle.allCases) { Text(L($0.titleKey)).tag($0) }
+                }
+                Picker(L("Joined by"), selection: $settings.pathJoin) {
+                    ForEach(PathJoin.allCases) { Text(L($0.titleKey)).tag($0) }
+                }
+            }
+            Section(L("Permissions")) {
+                Button(L("Set Up Permissions…")) {
+                    model.showPermissionSetup = true
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct ShortcutsSettingsView: View {
+    private let shortcuts: [(String, String)] = [
+        ("New Folder…", "⇧⌘N"),
+        ("New File…", "⌃⌘N"),
+        ("Copy to Other Pane", "⌘5"),
+        ("Move to Other Pane", "⌘6"),
+        ("Rename…", "⌘R"),
+        ("Move to Trash", "⌘⌫"),
+        ("Back", "⌘["),
+        ("Forward", "⌘]"),
+        ("Enclosing Folder", "⌘↑"),
+        ("Go to Folder…", "⇧⌘G"),
+        ("Switch Pane", "⌃⇥"),
+        ("Toggle Hidden Files", "⇧⌘."),
+        ("Toggle Preview", "⌥⌘P"),
+    ]
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(shortcuts, id: \.0) { item in
+                    HStack {
+                        Text(L(item.0))
+                        Spacer()
+                        Text(item.1)
+                            .foregroundStyle(.secondary)
+                            .monospaced()
+                    }
+                }
+            } footer: {
+                Text(L("Keyboard shortcuts (read-only)."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AboutSettingsView: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
+            Text("MExplorer")
+                .font(.title.bold())
+            Text(L("Version %@", appVersion))
+                .foregroundStyle(.secondary)
+            Text("ForkLift 스타일 듀얼 패인 파일 관리자")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+    }
+
+    private var appVersion: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
     }
 }
