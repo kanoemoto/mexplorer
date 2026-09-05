@@ -8,8 +8,8 @@ public struct VolumeItem: Identifiable, Hashable, Sendable {
     public let availableCapacity: Int64?
     public var id: URL { url }
 
-    /// 소수점 없는 용량 표기 (예: "252 GB")
-    public var availableText: String? {
+    /// 지정한 소수 자릿수의 용량 표기
+    public func availableText(decimals: Int) -> String? {
         guard let bytes = availableCapacity else { return nil }
         let units = ["bytes", "KB", "MB", "GB", "TB", "PB"]
         var value = Double(bytes)
@@ -18,7 +18,8 @@ public struct VolumeItem: Identifiable, Hashable, Sendable {
             value /= 1000
             index += 1
         }
-        return "\(Int(value.rounded())) \(units[index])"
+        if index == 0 { return "\(Int(value)) \(units[index])" }
+        return String(format: "%.\(decimals)f %@", value, units[index])
     }
 }
 
@@ -42,6 +43,13 @@ public enum VolumeService {
                 availableCapacity: values?.volumeAvailableCapacityForImportantUsage
             )
         }
+    }
+
+    /// 주어진 경로가 속한 볼륨의 남은 용량(바이트)
+    public static func availableCapacity(at url: URL) -> Int64? {
+        let values = try? url.resourceValues(
+            forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
     }
 
     /// 경로가 볼륨 루트일 때 볼륨 이름 (아니면 nil). "/" → "Macintosh HD" 등.

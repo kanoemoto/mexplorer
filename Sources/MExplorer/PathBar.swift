@@ -13,27 +13,12 @@ struct PathBar: View {
         HStack(spacing: 4) {
             Button {
                 model.activeSide = side
-                pane.goBack()
+                pane.navigate(to: FileManager.default.homeDirectoryForCurrentUser)
             } label: {
-                Image(systemName: "chevron.left")
+                Image(systemName: "house")
+                    .foregroundStyle(Color.accentColor)
             }
-            .disabled(!pane.history.canGoBack)
-
-            Button {
-                model.activeSide = side
-                pane.goForward()
-            } label: {
-                Image(systemName: "chevron.right")
-            }
-            .disabled(!pane.history.canGoForward)
-
-            Button {
-                model.activeSide = side
-                pane.goUp()
-            } label: {
-                Image(systemName: "arrow.up")
-            }
-            .disabled(pane.url.path == "/" || pane.virtualTitle != nil)
+            .help(L("Home"))
 
             Divider().frame(height: 14)
 

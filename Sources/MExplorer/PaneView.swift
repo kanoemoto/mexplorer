@@ -120,30 +120,35 @@ struct PaneView: View {
         }
     }
 
-    /// 하단 상태 바: 선택 개수·크기 또는 전체 항목 수
+    /// 하단 상태 바: 선택 개수·크기 + 볼륨 여유 공간(패인 내부는 소수 1자리)
     @ViewBuilder
     private var statusBar: some View {
         let selected = pane.selectedItems
-        HStack {
+        HStack(spacing: 6) {
             if selected.isEmpty {
                 Text(L("%d items", pane.items.count))
             } else {
                 let bytes = selected.compactMap { $0.isDirectory ? nil : $0.size }.reduce(0, +)
-                let sizeText = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
                 Text(L("%1$d of %2$d selected", selected.count, pane.items.count))
                 if bytes > 0 {
                     Text("·").foregroundStyle(.tertiary)
-                    Text(sizeText)
+                    Text(ByteFormat.string(bytes, decimals: 1))
                 }
             }
             Spacer()
+            if let free = VolumeService.availableCapacity(at: pane.url) {
+                Text(L("%@ available", ByteFormat.string(free, decimals: 1)))
+                    .foregroundStyle(.tertiary)
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .lineLimit(1)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(model.activeSide == side
+                    ? Color.accentColor.opacity(0.06)
+                    : Color(nsColor: .windowBackgroundColor))
     }
 
     /// Finder식 컨텍스트 메뉴

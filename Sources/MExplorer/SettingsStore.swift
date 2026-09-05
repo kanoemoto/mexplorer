@@ -184,6 +184,11 @@ final class SettingsStore {
                       limit: searchLimit, excludeLibraryCache: searchExcludeLibraryCache)
     }
 
+    // 레이아웃 폭 (드래그 리사이즈)
+    var sidebarWidth: Double { didSet { defaults.set(sidebarWidth, forKey: "layout.sidebarWidth") } }
+    var previewWidth: Double { didSet { defaults.set(previewWidth, forKey: "layout.previewWidth") } }
+    var centerFraction: Double { didSet { defaults.set(centerFraction, forKey: "layout.centerFraction") } }
+
     // 컬럼 표시/순서 커스터마이즈 (헤더 우클릭)
     var columnCustomization = TableColumnCustomization<FileItem>() {
         didSet {
@@ -250,6 +255,9 @@ final class SettingsStore {
         searchExcludeLibraryCache = b("search.excludeLibCache", true)
         pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
         pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
+        sidebarWidth = d.object(forKey: "layout.sidebarWidth") as? Double ?? 200
+        previewWidth = d.object(forKey: "layout.previewWidth") as? Double ?? 300
+        centerFraction = d.object(forKey: "layout.centerFraction") as? Double ?? 0.5
         if let data = d.data(forKey: "columnCustomization"),
            let decoded = try? JSONDecoder().decode(TableColumnCustomization<FileItem>.self, from: data) {
             columnCustomization = decoded

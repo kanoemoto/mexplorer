@@ -118,7 +118,7 @@ struct SidebarView: View {
                 Text(volume.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if settings.showDiskSpace, let detail = volume.availableText {
+                if settings.showDiskSpace, let detail = volume.availableText(decimals: 2) {
                     Text(detail)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
