@@ -135,3 +135,8 @@
 "Recording…" = "녹화 중…";
 "Reset to Default" = "기본값으로 재설정";
 "Click a shortcut to record a new key combination." = "단축키를 클릭한 뒤 새 키 조합을 누르세요.";
+"Show Folder Sizes" = "폴더 용량 표시";
+"Calculating…" = "계산 중…";
+"Enable Arrow Key Navigation" = "화살표 키 내비게이션";
+"Confirm before Dropping Files" = "드롭 전 확인";
+"Copy %d items here?" = "%d개 항목을 여기로 복사할까요?";

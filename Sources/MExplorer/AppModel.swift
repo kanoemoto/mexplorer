@@ -7,6 +7,11 @@ enum PaneSide {
     case left, right
 }
 
+struct PendingDrop {
+    let sources: [URL]
+    let destination: URL
+}
+
 enum SheetKind: Identifiable {
     case newFolder
     case newFile
@@ -49,6 +54,7 @@ final class AppModel {
     var sheet: SheetKind?
     var isBusy = false
     var isSearching = false
+    var pendingDrop: PendingDrop?
     /// 최초 실행 시 권한 설정 시트 표시 (닫으면 다시 뜨지 않음, 메뉴에서 재호출 가능)
     var showPermissionSetup: Bool
 
@@ -257,10 +263,28 @@ final class AppModel {
             $0.deletingLastPathComponent().standardizedFileURL != destination.standardizedFileURL
         }
         guard !sources.isEmpty else { return false }
+        if SettingsStore.shared.confirmDrops {
+            pendingDrop = PendingDrop(sources: sources, destination: destination)
+        } else {
+            performCopy(sources: sources, to: destination)
+        }
+        return true
+    }
+
+    func confirmPendingDrop() {
+        guard let drop = pendingDrop else { return }
+        performCopy(sources: drop.sources, to: drop.destination)
+        pendingDrop = nil
+    }
+
+    func cancelPendingDrop() {
+        pendingDrop = nil
+    }
+
+    private func performCopy(sources: [URL], to destination: URL) {
         runOperation {
             try FileOperations.copy(items: sources, to: destination)
         }
-        return true
     }
 
     func trashSelection() {

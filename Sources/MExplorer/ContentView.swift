@@ -41,6 +41,17 @@ struct ContentView: View {
         } message: {
             Text(model.alertMessage ?? "")
         }
+        .confirmationDialog(
+            L("Copy %d items here?", model.pendingDrop?.sources.count ?? 0),
+            isPresented: Binding(
+                get: { model.pendingDrop != nil },
+                set: { if !$0 { model.cancelPendingDrop() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(L("Copy")) { model.confirmPendingDrop() }
+            Button(L("Cancel"), role: .cancel) { model.cancelPendingDrop() }
+        }
         .overlay(alignment: .bottomTrailing) {
             if model.isBusy || model.isSearching {
                 HStack(spacing: 8) {

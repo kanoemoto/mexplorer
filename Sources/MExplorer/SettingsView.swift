@@ -54,6 +54,7 @@ private struct GeneralSettingsView: View {
             Section {
                 Toggle(L("Keep Folders on Top"), isOn: $settings.keepFoldersOnTop)
                 Toggle(L("Use Thumbnails"), isOn: $settings.useThumbnails)
+                Toggle(L("Show Folder Sizes"), isOn: $settings.showFolderSizes)
             }
             Section(L("Date Format")) {
                 Picker(L("Date Format"), selection: $settings.dateStyle) {
@@ -108,6 +109,7 @@ private struct ControlSettingsView: View {
             Section {
                 Toggle(L("Use Return to Open Files"), isOn: $settings.returnOpensFiles)
                 Toggle(L("Use Backspace/Delete to Trash Files"), isOn: $settings.deleteToTrash)
+                Toggle(L("Enable Arrow Key Navigation"), isOn: $settings.arrowKeyNavigation)
             } footer: {
                 Text(L("Change how keys behave in the file list."))
                     .font(.caption)
@@ -155,6 +157,9 @@ private struct AdvancedSettingsView: View {
                 Picker(L("Joined by"), selection: $settings.pathJoin) {
                     ForEach(PathJoin.allCases) { Text(L($0.titleKey)).tag($0) }
                 }
+            }
+            Section {
+                Toggle(L("Confirm before Dropping Files"), isOn: $settings.confirmDrops)
             }
             Section(L("Permissions")) {
                 Button(L("Set Up Permissions…")) {

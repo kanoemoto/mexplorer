@@ -135,3 +135,8 @@
 "Recording…" = "記録中…";
 "Reset to Default" = "デフォルトに戻す";
 "Click a shortcut to record a new key combination." = "ショートカットをクリックして新しいキーの組み合わせを記録します。";
+"Show Folder Sizes" = "フォルダサイズを表示";
+"Calculating…" = "計算中…";
+"Enable Arrow Key Navigation" = "矢印キーナビゲーション";
+"Confirm before Dropping Files" = "ドロップ前に確認";
+"Copy %d items here?" = "%d項目をここにコピーしますか？";

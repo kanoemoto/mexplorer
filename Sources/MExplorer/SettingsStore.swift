@@ -86,6 +86,13 @@ final class SettingsStore {
     var dateStyle: DateDisplayStyle { didSet { setRaw(dateStyle, "dateStyle") } }
     var restoreLastSession: Bool { didSet { setBool(restoreLastSession, "restoreLastSession") } }
     var useThumbnails: Bool { didSet { setBool(useThumbnails, "useThumbnails") } }
+    var showFolderSizes: Bool { didSet { setBool(showFolderSizes, "showFolderSizes") } }
+
+    // Control
+    var arrowKeyNavigation: Bool { didSet { setBool(arrowKeyNavigation, "arrowKeyNavigation") } }
+
+    // Advanced
+    var confirmDrops: Bool { didSet { setBool(confirmDrops, "confirmDrops") } }
 
     // Appearance
     var appearance: AppAppearance { didSet { setRaw(appearance, "appearance"); applyAppearance() } }
@@ -131,6 +138,9 @@ final class SettingsStore {
         dateStyle = DateDisplayStyle(rawValue: d.string(forKey: "dateStyle") ?? "") ?? .short
         restoreLastSession = b("restoreLastSession", false)
         useThumbnails = b("useThumbnails", true)
+        showFolderSizes = b("showFolderSizes", false)
+        arrowKeyNavigation = b("arrowKeyNavigation", false)
+        confirmDrops = b("confirmDrops", false)
         appearance = AppAppearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
         showFoldersInBold = b("showFoldersInBold", false)
         dimInactivePanels = b("dimInactivePanels", true)

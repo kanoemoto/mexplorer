@@ -83,6 +83,17 @@ struct PaneView: View {
                 model.trashSelection()
                 return .handled
             }
+            .onKeyPress(.leftArrow) {
+                guard settings.arrowKeyNavigation else { return .ignored }
+                model.activeSide = side
+                pane.goBack()
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                guard settings.arrowKeyNavigation, !pane.selection.isEmpty else { return .ignored }
+                model.open(urls: pane.selection, in: side)
+                return .handled
+            }
         }
         .background(Color(nsColor: .controlBackgroundColor))
         .opacity(settings.dimInactivePanels && !isActive ? 0.6 : 1)

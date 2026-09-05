@@ -4,6 +4,8 @@ import MExplorerCore
 /// 파일 메타정보 그리드. 프리뷰 패널과 정보 시트에서 공용.
 struct MetadataView: View {
     let item: FileItem
+    @State private var settings = SettingsStore.shared
+    @State private var folderSize: String?
 
     var body: some View {
         ScrollView {
@@ -14,7 +16,7 @@ struct MetadataView: View {
 
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                     row(L("Kind"), item.kind)
-                    row(L("Size"), item.sizeText)
+                    row(L("Size"), sizeText)
                     if let created = item.created {
                         row(L("Created"), format(created))
                     }
@@ -34,6 +36,24 @@ struct MetadataView: View {
             .padding(10)
         }
         .frame(maxHeight: 240)
+        .task(id: item.url) {
+            folderSize = nil
+            guard settings.showFolderSizes, item.isDirectory else { return }
+            let url = item.url
+            let bytes = await Task.detached(priority: .utility) {
+                FolderSize.calculate(at: url) { Task.isCancelled }
+            }.value
+            if !Task.isCancelled {
+                folderSize = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            }
+        }
+    }
+
+    private var sizeText: String {
+        if item.isDirectory, settings.showFolderSizes {
+            return folderSize ?? L("Calculating…")
+        }
+        return item.sizeText
     }
 
     private func row(_ label: String, _ value: String) -> some View {
