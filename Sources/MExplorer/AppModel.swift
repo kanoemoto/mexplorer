@@ -314,6 +314,15 @@ final class AppModel {
         volumes = VolumeService.mountedVolumes()
     }
 
+    func eject(_ volume: VolumeItem) {
+        do {
+            try NSWorkspace.shared.unmountAndEjectDevice(at: volume.url)
+            refreshVolumes()
+        } catch {
+            alertMessage = error.localizedDescription
+        }
+    }
+
     func addFavorite(_ url: URL) {
         guard !favorites.contains(url) else { return }
         favorites.append(url)

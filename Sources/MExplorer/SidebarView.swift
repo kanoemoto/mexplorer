@@ -10,11 +10,7 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 2) {
                 sectionHeader(L("Drives"))
                 ForEach(model.volumes) { volume in
-                    row(volume.name,
-                        systemImage: volume.isRemovable ? "externaldrive" : "internaldrive",
-                        detail: volume.availableText) {
-                        model.openInActivePane(volume.url)
-                    }
+                    driveRow(volume)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -86,23 +82,71 @@ struct SidebarView: View {
             .padding(.bottom, 2)
     }
 
-    /// 즐겨찾기 행: 폴더의 실제 아이콘 표시
-    private func favoriteRow(_ url: URL) -> some View {
+    /// 드라이브 행: 우측에 언마운트(꺼내기) 버튼 (제거 가능 볼륨만)
+    private func driveRow(_ volume: VolumeItem) -> some View {
         Button {
-            model.openInActivePane(url)
+            model.openInActivePane(volume.url)
         } label: {
             HStack(spacing: 6) {
-                Image(nsImage: PaneView.icon(for: url))
-                Text(displayName(url))
+                Image(systemName: volume.isRemovable ? "externaldrive" : "internaldrive")
+                    .frame(width: 16)
+                    .foregroundStyle(Color.accentColor)
+                Text(volume.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                // 부팅 볼륨("/")을 제외한 모든 볼륨에 꺼내기 버튼
+                if volume.url.standardizedFileURL.path != "/" {
+                    Button {
+                        model.eject(volume)
+                    } label: {
+                        Image(systemName: "eject.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("Eject"))
+                } else if let detail = volume.availableText {
+                    Text(detail)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(SidebarRowButtonStyle())
+    }
+
+    /// 즐겨찾기 행: Finder 사이드바식 단색 심볼
+    private func favoriteRow(_ url: URL) -> some View {
+        row(displayName(url), systemImage: sidebarSymbol(for: url)) {
+            model.openInActivePane(url)
+        }
         .contextMenu {
             Button(L("Remove from Favorites")) { model.removeFavorite(url) }
         }
+    }
+
+    /// 폴더 종류별 Finder 스타일 SF Symbol
+    private func sidebarSymbol(for url: URL) -> String {
+        let fm = FileManager.default
+        let path = url.standardizedFileURL.path
+        func std(_ dir: FileManager.SearchPathDirectory) -> String? {
+            fm.urls(for: dir, in: .userDomainMask).first?.standardizedFileURL.path
+        }
+        if path == fm.homeDirectoryForCurrentUser.standardizedFileURL.path { return "house" }
+        switch path {
+        case std(.desktopDirectory): return "menubar.dock.rectangle"
+        case std(.documentDirectory): return "doc"
+        case std(.downloadsDirectory): return "arrow.down.circle"
+        case std(.moviesDirectory): return "film"
+        case std(.musicDirectory): return "music.note"
+        case std(.picturesDirectory): return "photo"
+        default: break
+        }
+        if path == "/Applications" || path.hasSuffix("/Applications") { return "square.grid.2x2" }
+        if VolumeService.volumeName(forRoot: url) != nil { return "internaldrive" }
+        return "folder"
     }
 
     private func isDirectory(_ url: URL) -> Bool {
