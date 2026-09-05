@@ -132,3 +132,6 @@
 "Open in Terminal" = "ターミナルで開く";
 "Open in Text Editor" = "テキストエディタで開く";
 "Use Thumbnails" = "サムネールを使用";
+"Recording…" = "記録中…";
+"Reset to Default" = "デフォルトに戻す";
+"Click a shortcut to record a new key combination." = "ショートカットをクリックして新しいキーの組み合わせを記録します。";

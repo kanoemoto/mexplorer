@@ -194,41 +194,24 @@ private struct SearchSettingsView: View {
 }
 
 private struct ShortcutsSettingsView: View {
-    private let shortcuts: [(String, String)] = [
-        ("New Folder…", "⇧⌘N"),
-        ("New File…", "⌃⌘N"),
-        ("Copy to Other Pane", "⌘5"),
-        ("Move to Other Pane", "⌘6"),
-        ("Rename…", "⌘R"),
-        ("Move to Trash", "⌘⌫"),
-        ("Back", "⌘["),
-        ("Forward", "⌘]"),
-        ("Enclosing Folder", "⌘↑"),
-        ("Go to Folder…", "⇧⌘G"),
-        ("Switch Pane", "⌃⇥"),
-        ("Toggle Hidden Files", "⇧⌘."),
-        ("Toggle Preview", "⌥⌘P"),
-    ]
-
     var body: some View {
         Form {
             Section {
-                ForEach(shortcuts, id: \.0) { item in
+                ForEach(AppCommand.allCases) { command in
                     HStack {
-                        Text(L(item.0))
+                        Text(L(command.titleKey))
                         Spacer()
-                        Text(item.1)
-                            .foregroundStyle(.secondary)
-                            .monospaced()
+                        ShortcutRecorder(command: command)
                     }
                 }
             } footer: {
-                Text(L("Keyboard shortcuts (read-only)."))
+                Text(L("Click a shortcut to record a new key combination."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
+        .frame(minHeight: 420)
     }
 }
 

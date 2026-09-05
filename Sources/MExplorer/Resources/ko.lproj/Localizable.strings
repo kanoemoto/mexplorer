@@ -132,3 +132,6 @@
 "Open in Terminal" = "터미널에서 열기";
 "Open in Text Editor" = "텍스트 편집기에서 열기";
 "Use Thumbnails" = "썸네일 사용";
+"Recording…" = "녹화 중…";
+"Reset to Default" = "기본값으로 재설정";
+"Click a shortcut to record a new key combination." = "단축키를 클릭한 뒤 새 키 조합을 누르세요.";

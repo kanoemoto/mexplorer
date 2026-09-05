@@ -132,3 +132,6 @@
 "Open in Terminal" = "Abrir en Terminal";
 "Open in Text Editor" = "Abrir en editor de texto";
 "Use Thumbnails" = "Usar miniaturas";
+"Recording…" = "Grabando…";
+"Reset to Default" = "Restablecer valores";
+"Click a shortcut to record a new key combination." = "Haz clic en un atajo para grabar una nueva combinación de teclas.";

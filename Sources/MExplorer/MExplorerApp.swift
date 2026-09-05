@@ -4,6 +4,7 @@ import AppKit
 @main
 struct MExplorerApp: App {
     @State private var model: AppModel
+    @State private var shortcuts = ShortcutStore.shared
 
     init() {
         // swift run 실행 시에도 GUI 앱으로 포그라운드에 뜨도록
@@ -21,49 +22,49 @@ struct MExplorerApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button(L("New Folder…")) { model.sheet = .newFolder }
-                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .shortcut(.newFolder, store: shortcuts)
                 Button(L("New File…")) { model.sheet = .newFile }
-                    .keyboardShortcut("n", modifiers: [.command, .control])
+                    .shortcut(.newFile, store: shortcuts)
             }
 
             CommandMenu(L("Actions")) {
                 Button(L("Copy to Other Pane")) { model.copySelectionToOtherPane() }
-                    .keyboardShortcut("5", modifiers: .command)
+                    .shortcut(.copyToOther, store: shortcuts)
                 Button(L("Move to Other Pane")) { model.moveSelectionToOtherPane() }
-                    .keyboardShortcut("6", modifiers: .command)
+                    .shortcut(.moveToOther, store: shortcuts)
                 Divider()
                 Button(L("Rename…")) { model.beginRename() }
-                    .keyboardShortcut("r", modifiers: .command)
+                    .shortcut(.rename, store: shortcuts)
                 Button(L("Move to Trash")) { model.trashSelection() }
-                    .keyboardShortcut(.delete, modifiers: .command)
+                    .shortcut(.trash, store: shortcuts)
                 Divider()
                 Button(L("Permissions…")) { model.showPermissionSetup = true }
             }
 
             CommandMenu(L("Go")) {
                 Button(L("Back")) { model.activePane.goBack() }
-                    .keyboardShortcut("[", modifiers: .command)
+                    .shortcut(.back, store: shortcuts)
                 Button(L("Forward")) { model.activePane.goForward() }
-                    .keyboardShortcut("]", modifiers: .command)
+                    .shortcut(.forward, store: shortcuts)
                 Button(L("Enclosing Folder")) { model.activePane.goUp() }
-                    .keyboardShortcut(.upArrow, modifiers: .command)
+                    .shortcut(.up, store: shortcuts)
                 Divider()
                 Button(L("Save as Workspace…")) { model.sheet = .saveWorkspace }
-                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                    .shortcut(.saveWorkspace, store: shortcuts)
                 Divider()
                 Button(L("Find…")) { model.beginSearch() }
-                    .keyboardShortcut("f", modifiers: .command)
+                    .shortcut(.find, store: shortcuts)
                 Button(L("Go to Folder…")) { model.sheet = .goTo }
-                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .shortcut(.goTo, store: shortcuts)
                 Button(L("Switch Pane")) { model.switchPane() }
-                    .keyboardShortcut(.tab, modifiers: .control)
+                    .shortcut(.switchPane, store: shortcuts)
                 Divider()
                 Button(L("Toggle Hidden Files")) {
                     model.activePane.showHidden.toggle()
                 }
-                .keyboardShortcut(".", modifiers: [.command, .shift])
+                .shortcut(.toggleHidden, store: shortcuts)
                 Button(L("Toggle Preview")) { model.showPreview.toggle() }
-                    .keyboardShortcut("p", modifiers: [.command, .option])
+                    .shortcut(.togglePreview, store: shortcuts)
             }
 
             CommandMenu(L("Language")) {
