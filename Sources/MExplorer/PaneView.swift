@@ -86,46 +86,92 @@ struct PaneView: View {
     private func contextMenu(for urls: Set<URL>) -> some View {
         if !urls.isEmpty {
             let urlList = Array(urls)
-            Button(L("Open")) { model.open(urls: urls, in: side) }
+            Button {
+                model.open(urls: urls, in: side)
+            } label: {
+                Label(L("Open"), systemImage: "arrow.up.forward.app")
+            }
             if urls.count == 1, let url = urls.first {
-                Menu(L("Open With")) {
+                Menu {
                     ForEach(model.applications(toOpen: url), id: \.self) { appURL in
-                        Button(appName(appURL)) {
+                        Button {
                             model.open(urls: urlList, with: appURL)
+                        } label: {
+                            Label {
+                                Text(appName(appURL))
+                            } icon: {
+                                Image(nsImage: Self.icon(for: appURL))
+                            }
                         }
                     }
+                } label: {
+                    Label(L("Open With"), systemImage: "app.badge.checkmark")
                 }
             }
             Divider()
-            Button(L("Move to Trash"), role: .destructive) {
+            Button(role: .destructive) {
                 model.activeSide = side
                 pane.selection = urls
                 model.trashSelection()
+            } label: {
+                Label(L("Move to Trash"), systemImage: "trash")
             }
             Divider()
             if urls.count == 1, let url = urls.first {
-                Button(L("Get Info")) { model.sheet = .info(url) }
-                Button(L("Rename…")) { model.sheet = .rename(url) }
+                Button {
+                    model.sheet = .info(url)
+                } label: {
+                    Label(L("Get Info"), systemImage: "info.circle")
+                }
+                Button {
+                    model.sheet = .rename(url)
+                } label: {
+                    Label(L("Rename…"), systemImage: "pencil")
+                }
             }
-            Button(L("Compress")) { model.compress(urls: urlList) }
-            Button(L("Duplicate")) { model.duplicate(urls: urlList) }
-            Button(L("Make Alias")) { model.makeAlias(urls: urlList) }
-            Button(L("Quick Look")) { model.quickLook(urls: urlList) }
+            Button {
+                model.compress(urls: urlList)
+            } label: {
+                Label(L("Compress"), systemImage: "archivebox")
+            }
+            Button {
+                model.duplicate(urls: urlList)
+            } label: {
+                Label(L("Duplicate"), systemImage: "plus.square.on.square")
+            }
+            Button {
+                model.makeAlias(urls: urlList)
+            } label: {
+                Label(L("Make Alias"), systemImage: "link")
+            }
+            Button {
+                model.quickLook(urls: urlList)
+            } label: {
+                Label(L("Quick Look"), systemImage: "eye")
+            }
             Divider()
-            Button(L("Copy")) { model.copyToPasteboard(urls: urlList) }
+            Button {
+                model.copyToPasteboard(urls: urlList)
+            } label: {
+                Label(L("Copy"), systemImage: "doc.on.doc")
+            }
             Divider()
-            Button(L("Copy to Other Pane")) {
+            Button {
                 model.activeSide = side
                 pane.selection = urls
                 model.copySelectionToOtherPane()
+            } label: {
+                Label(L("Copy to Other Pane"), systemImage: "rectangle.on.rectangle")
             }
-            Button(L("Move to Other Pane")) {
+            Button {
                 model.activeSide = side
                 pane.selection = urls
                 model.moveSelectionToOtherPane()
+            } label: {
+                Label(L("Move to Other Pane"), systemImage: "arrow.right.doc.on.clipboard")
             }
             Divider()
-            Menu(L("Tags")) {
+            Menu {
                 ForEach(model.tags) { tag in
                     Toggle(isOn: Binding(
                         get: { model.hasTag(tag, urls: urls) },
@@ -134,29 +180,57 @@ struct PaneView: View {
                         Text(tag.name)
                     }
                 }
+            } label: {
+                Label(L("Tags"), systemImage: "tag")
             }
             Divider()
             if urls.count == 1, let url = urls.first {
-                ShareLink(L("Share"), item: url)
-                Button(L("Reveal in Finder")) {
+                ShareLink(item: url) {
+                    Label(L("Share"), systemImage: "square.and.arrow.up")
+                }
+                Button {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
+                } label: {
+                    Label(L("Reveal in Finder"), systemImage: "magnifyingglass")
                 }
                 if isDirectory(url) {
-                    Button(L("Add to Favorites")) { model.addFavorite(url) }
+                    Button {
+                        model.addFavorite(url)
+                    } label: {
+                        Label(L("Add to Favorites"), systemImage: "star")
+                    }
                 }
             }
         } else {
-            Button(L("New Folder…")) { model.sheet = .newFolder }
-            Button(L("New File…")) { model.sheet = .newFile }
+            Button {
+                model.sheet = .newFolder
+            } label: {
+                Label(L("New Folder…"), systemImage: "folder.badge.plus")
+            }
+            Button {
+                model.sheet = .newFile
+            } label: {
+                Label(L("New File…"), systemImage: "doc.badge.plus")
+            }
             Divider()
-            Button(L("Paste")) {
+            Button {
                 model.activeSide = side
                 model.pasteIntoActivePane()
+            } label: {
+                Label(L("Paste"), systemImage: "doc.on.clipboard")
             }
             .disabled(!model.canPaste)
             Divider()
-            Button(L("Get Info")) { model.sheet = .info(pane.url) }
-            Button(L("Add to Favorites")) { model.addFavorite(pane.url) }
+            Button {
+                model.sheet = .info(pane.url)
+            } label: {
+                Label(L("Get Info"), systemImage: "info.circle")
+            }
+            Button {
+                model.addFavorite(pane.url)
+            } label: {
+                Label(L("Add to Favorites"), systemImage: "star")
+            }
         }
     }
 
