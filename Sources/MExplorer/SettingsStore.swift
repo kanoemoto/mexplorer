@@ -34,6 +34,29 @@ enum DateDisplayStyle: String, CaseIterable, Identifiable {
     }
 }
 
+/// 컨텍스트 메뉴에서 표시 여부를 켜고 끌 수 있는 항목
+enum ContextMenuItem: String, CaseIterable, Identifiable {
+    case compress, duplicate, makeAlias, quickLook, copyPath, tags
+    case share, openInTerminal, openInTextEditor, revealInFinder
+
+    var id: String { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .compress: "Compress"
+        case .duplicate: "Duplicate"
+        case .makeAlias: "Make Alias"
+        case .quickLook: "Quick Look"
+        case .copyPath: "Copy Path"
+        case .tags: "Tags"
+        case .share: "Share"
+        case .openInTerminal: "Open in Terminal"
+        case .openInTextEditor: "Open in Text Editor"
+        case .revealInFinder: "Reveal in Finder"
+        }
+    }
+}
+
 enum PathBarStyle: String, CaseIterable, Identifiable {
     case breadcrumb, fullPath
     var id: String { rawValue }
@@ -120,6 +143,23 @@ final class SettingsStore {
     // Advanced(추가)
     var showDSStore: Bool { didSet { setBool(showDSStore, "showDSStore"); onListingAffectingChange?() } }
 
+    // Control(추가): 숨긴 컨텍스트 메뉴 항목
+    private(set) var hiddenContextItems: Set<String> {
+        didSet { defaults.set(Array(hiddenContextItems), forKey: "hiddenContextItems") }
+    }
+
+    func isContextItemVisible(_ item: ContextMenuItem) -> Bool {
+        !hiddenContextItems.contains(item.rawValue)
+    }
+
+    func setContextItem(_ item: ContextMenuItem, visible: Bool) {
+        if visible {
+            hiddenContextItems.remove(item.rawValue)
+        } else {
+            hiddenContextItems.insert(item.rawValue)
+        }
+    }
+
     // Control
     var returnOpensFiles: Bool { didSet { setBool(returnOpensFiles, "returnOpensFiles") } }
     var deleteToTrash: Bool { didSet { setBool(deleteToTrash, "deleteToTrash") } }
@@ -170,6 +210,7 @@ final class SettingsStore {
         pathBarStyle = PathBarStyle(rawValue: d.string(forKey: "pathBarStyle") ?? "") ?? .breadcrumb
         soundEffects = b("soundEffects", false)
         showDSStore = b("showDSStore", false)
+        hiddenContextItems = Set(d.stringArray(forKey: "hiddenContextItems") ?? [])
         returnOpensFiles = b("returnOpensFiles", true)
         deleteToTrash = b("deleteToTrash", false)
         showDrives = b("sb.drives", true)

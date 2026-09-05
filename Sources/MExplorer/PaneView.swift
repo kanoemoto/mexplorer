@@ -157,25 +157,33 @@ struct PaneView: View {
                     Label(L("Rename…"), systemImage: "pencil")
                 }
             }
-            Button {
-                model.compress(urls: urlList)
-            } label: {
-                Label(L("Compress"), systemImage: "archivebox")
+            if settings.isContextItemVisible(.compress) {
+                Button {
+                    model.compress(urls: urlList)
+                } label: {
+                    Label(L("Compress"), systemImage: "archivebox")
+                }
             }
-            Button {
-                model.duplicate(urls: urlList)
-            } label: {
-                Label(L("Duplicate"), systemImage: "plus.square.on.square")
+            if settings.isContextItemVisible(.duplicate) {
+                Button {
+                    model.duplicate(urls: urlList)
+                } label: {
+                    Label(L("Duplicate"), systemImage: "plus.square.on.square")
+                }
             }
-            Button {
-                model.makeAlias(urls: urlList)
-            } label: {
-                Label(L("Make Alias"), systemImage: "link")
+            if settings.isContextItemVisible(.makeAlias) {
+                Button {
+                    model.makeAlias(urls: urlList)
+                } label: {
+                    Label(L("Make Alias"), systemImage: "link")
+                }
             }
-            Button {
-                model.quickLook(urls: urlList)
-            } label: {
-                Label(L("Quick Look"), systemImage: "eye")
+            if settings.isContextItemVisible(.quickLook) {
+                Button {
+                    model.quickLook(urls: urlList)
+                } label: {
+                    Label(L("Quick Look"), systemImage: "eye")
+                }
             }
             Divider()
             Button {
@@ -183,10 +191,12 @@ struct PaneView: View {
             } label: {
                 Label(L("Copy"), systemImage: "doc.on.doc")
             }
-            Button {
-                model.copyPathToPasteboard(urls: urlList)
-            } label: {
-                Label(L("Copy Path"), systemImage: "doc.on.clipboard")
+            if settings.isContextItemVisible(.copyPath) {
+                Button {
+                    model.copyPathToPasteboard(urls: urlList)
+                } label: {
+                    Label(L("Copy Path"), systemImage: "doc.on.clipboard")
+                }
             }
             Divider()
             Button {
@@ -204,39 +214,47 @@ struct PaneView: View {
                 Label(L("Move to Other Pane"), systemImage: "arrow.right.doc.on.clipboard")
             }
             Divider()
-            Menu {
-                ForEach(model.tags) { tag in
-                    Toggle(isOn: Binding(
-                        get: { model.hasTag(tag, urls: urls) },
-                        set: { _ in model.toggleTag(tag, urls: urls) }
-                    )) {
-                        Text(tag.name)
+            if settings.isContextItemVisible(.tags) {
+                Menu {
+                    ForEach(model.tags) { tag in
+                        Toggle(isOn: Binding(
+                            get: { model.hasTag(tag, urls: urls) },
+                            set: { _ in model.toggleTag(tag, urls: urls) }
+                        )) {
+                            Text(tag.name)
+                        }
+                    }
+                } label: {
+                    Label(L("Tags"), systemImage: "tag")
+                }
+                Divider()
+            }
+            if urls.count == 1, let url = urls.first {
+                if settings.isContextItemVisible(.share) {
+                    ShareLink(item: url) {
+                        Label(L("Share"), systemImage: "square.and.arrow.up")
                     }
                 }
-            } label: {
-                Label(L("Tags"), systemImage: "tag")
-            }
-            Divider()
-            if urls.count == 1, let url = urls.first {
-                ShareLink(item: url) {
-                    Label(L("Share"), systemImage: "square.and.arrow.up")
+                if settings.isContextItemVisible(.openInTerminal) {
+                    Button {
+                        model.openInTerminal(url)
+                    } label: {
+                        Label(L("Open in Terminal"), systemImage: "terminal")
+                    }
                 }
-                Button {
-                    model.openInTerminal(url)
-                } label: {
-                    Label(L("Open in Terminal"), systemImage: "terminal")
-                }
-                if !isDirectory(url) {
+                if settings.isContextItemVisible(.openInTextEditor), !isDirectory(url) {
                     Button {
                         model.openInTextEditor(url)
                     } label: {
                         Label(L("Open in Text Editor"), systemImage: "text.cursor")
                     }
                 }
-                Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([url])
-                } label: {
-                    Label(L("Reveal in Finder"), systemImage: "magnifyingglass")
+                if settings.isContextItemVisible(.revealInFinder) {
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } label: {
+                        Label(L("Reveal in Finder"), systemImage: "magnifyingglass")
+                    }
                 }
                 if isDirectory(url) {
                     Button {

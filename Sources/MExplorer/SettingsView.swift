@@ -122,8 +122,17 @@ private struct ControlSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section(L("Context Menu")) {
+                ForEach(ContextMenuItem.allCases) { item in
+                    Toggle(L(item.titleKey), isOn: Binding(
+                        get: { settings.isContextItemVisible(item) },
+                        set: { settings.setContextItem(item, visible: $0) }
+                    ))
+                }
+            }
         }
         .formStyle(.grouped)
+        .frame(minHeight: 420)
     }
 }
 
