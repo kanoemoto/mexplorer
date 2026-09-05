@@ -96,6 +96,7 @@ struct PaneView: View {
             }
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .background(PaneClickActivator { model.activeSide = side })
         .opacity(settings.dimInactivePanels && !isActive ? 0.6 : 1)
         .overlay(alignment: .top) {
             Rectangle()
@@ -105,8 +106,6 @@ struct PaneView: View {
         .dropDestination(for: URL.self) { urls, _ in
             model.drop(urls: urls, to: side)
         }
-        .contentShape(Rectangle())
-        .simultaneousGesture(TapGesture().onEnded { model.activeSide = side })
     }
 
     /// Finder식 컨텍스트 메뉴
@@ -374,5 +373,41 @@ private struct FileIconView: View {
                 let image = await ThumbnailCache.shared.thumbnail(for: item.url, points: 16)
                 if !Task.isCancelled { thumbnail = image }
             }
+    }
+}
+
+/// 패인 영역 안의 좌클릭을 감지해 활성화(이벤트는 소비하지 않음).
+/// Table의 빈 영역 클릭까지 포함해 확실히 잡기 위해 로컬 이벤트 모니터 사용.
+private struct PaneClickActivator: NSViewRepresentable {
+    let onClick: () -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = ClickTrackingView()
+        view.onClick = onClick
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        (nsView as? ClickTrackingView)?.onClick = onClick
+    }
+
+    final class ClickTrackingView: NSView {
+        var onClick: (() -> Void)?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard monitor == nil, window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                guard let self, let window = self.window, event.window === window else { return event }
+                let pointInView = self.convert(event.locationInWindow, from: nil)
+                if self.bounds.contains(pointInView) { self.onClick?() }
+                return event
+            }
+        }
+
+        deinit {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+        }
     }
 }
