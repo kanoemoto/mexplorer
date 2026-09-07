@@ -101,7 +101,7 @@ struct ContentView: View {
                     .padding(.bottom, 28)
             }
         }
-        .background(WindowConfigurator())
+        .background(WindowConfigurator(glass: settings.liquidGlass))
         .frame(minWidth: 960, minHeight: 520)
         .onAppear { MenuBarController.shared.apply() }
         .onReceive(NotificationCenter.default.publisher(

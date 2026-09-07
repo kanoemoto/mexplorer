@@ -137,6 +137,7 @@ final class SettingsStore {
     var dimInactivePanels: Bool { didSet { setBool(dimInactivePanels, "dimInactivePanels") } }
     var showAliasBadges: Bool { didSet { setBool(showAliasBadges, "showAliasBadges") } }
     var pathBarStyle: PathBarStyle { didSet { setRaw(pathBarStyle, "pathBarStyle") } }
+    var liquidGlass: Bool { didSet { setBool(liquidGlass, "liquidGlass") } }
 
     // General(추가)
     var soundEffects: Bool { didSet { setBool(soundEffects, "soundEffects") } }
@@ -238,6 +239,7 @@ final class SettingsStore {
         dimInactivePanels = b("dimInactivePanels", true)
         showAliasBadges = b("showAliasBadges", true)
         pathBarStyle = PathBarStyle(rawValue: d.string(forKey: "pathBarStyle") ?? "") ?? .breadcrumb
+        liquidGlass = b("liquidGlass", true)
         soundEffects = b("soundEffects", false)
         showDSStore = b("showDSStore", false)
         hiddenContextItems = Set(d.stringArray(forKey: "hiddenContextItems") ?? [])

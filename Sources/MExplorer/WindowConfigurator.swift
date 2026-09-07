@@ -1,18 +1,24 @@
 import SwiftUI
 import AppKit
 
-/// 창을 반투명으로 설정해 사이드바·툴바의 글래스가 배경(데스크탑)을 비추도록 함(Tahoe 스타일).
+/// 창 반투명 여부를 설정에 맞춰 반영 (Tahoe 글래스 on/off).
 struct WindowConfigurator: NSViewRepresentable {
+    let glass: Bool
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
-        DispatchQueue.main.async {
-            guard let window = view.window else { return }
-            window.titlebarAppearsTransparent = true
-            window.isOpaque = false
-            window.backgroundColor = .clear
-        }
+        DispatchQueue.main.async { apply(to: view.window) }
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { apply(to: nsView.window) }
+    }
+
+    private func apply(to window: NSWindow?) {
+        guard let window else { return }
+        window.titlebarAppearsTransparent = glass
+        window.isOpaque = !glass
+        window.backgroundColor = glass ? .clear : .windowBackgroundColor
+    }
 }

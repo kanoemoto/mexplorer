@@ -87,6 +87,7 @@ private struct AppearanceSettingsView: View {
                 Picker(L("Path Bar Style"), selection: $settings.pathBarStyle) {
                     ForEach(PathBarStyle.allCases) { Text(L($0.titleKey)).tag($0) }
                 }
+                Toggle(L("Liquid Glass"), isOn: $settings.liquidGlass)
                 Picker(L("Language"), selection: Binding(
                     get: { L10n.shared.code },
                     set: { L10n.shared.code = $0 }
