@@ -7,41 +7,19 @@ struct SidebarView: View {
     @State private var favoritesTargeted = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                if settings.showDrives {
-                    sectionHeader(L("Drives"))
-                    ForEach(model.volumes) { volume in
-                        driveRow(volume)
-                    }
+        List {
+            if settings.showDrives {
+                Section(L("Drives")) {
+                    ForEach(model.volumes) { volume in driveRow(volume) }
                 }
-
-                if settings.showFavorites {
-                    VStack(alignment: .leading, spacing: 2) {
-                        sectionHeader(L("Favorites"))
-                        ForEach(model.favorites, id: \.self) { url in
-                            favoriteRow(url)
-                        }
-                    }
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(favoritesTargeted
-                                  ? Color.accentColor.opacity(0.15) : .clear)
-                    )
-                    .dropDestination(for: URL.self) { urls, _ in
-                        let folders = urls.filter { isDirectory($0) }
-                        guard !folders.isEmpty else { return false }
-                        for url in folders {
-                            model.addFavorite(url)
-                        }
-                        return true
-                    } isTargeted: {
-                        favoritesTargeted = $0
-                    }
+            }
+            if settings.showFavorites {
+                Section(L("Favorites")) {
+                    ForEach(model.favorites, id: \.self) { url in favoriteRow(url) }
                 }
-
-                if settings.showRecents {
-                    sectionHeader(L("Recent"))
+            }
+            if settings.showRecents {
+                Section(L("Recent")) {
                     ForEach(model.recents, id: \.self) { url in
                         row(displayName(url), systemImage: "clock") {
                             model.openInActivePane(url)
@@ -54,9 +32,9 @@ struct SidebarView: View {
                         .foregroundStyle(.secondary)
                     }
                 }
-
-                if settings.showWorkspaces && !model.workspaces.isEmpty {
-                    sectionHeader(L("Workspaces"))
+            }
+            if settings.showWorkspaces && !model.workspaces.isEmpty {
+                Section(L("Workspaces")) {
                     ForEach(model.workspaces) { workspace in
                         row(workspace.name, systemImage: "rectangle.split.2x1") {
                             model.applyWorkspace(workspace)
@@ -69,55 +47,33 @@ struct SidebarView: View {
                         }
                     }
                 }
-
-                if settings.showTags {
-                    sectionHeader(L("Tags"))
+            }
+            if settings.showTags {
+                Section(L("Tags")) {
                     ForEach(model.tags) { tag in
-                        Button {
+                        row(tag.name, systemImage: "circle.fill",
+                            iconColor: tagColor(tag.colorName)) {
                             model.selectTag(tag)
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "circle.fill")
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(tagColor(tag.colorName))
-                                Text(tag.name)
-                                    .lineLimit(1)
-                                Spacer(minLength: 0)
-                            }
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(SidebarRowButtonStyle())
                     }
                 }
             }
-            .padding(8)
         }
-        .frame(maxHeight: .infinity)
-        .glassBar()
+        .listStyle(.sidebar)
+        .dropDestination(for: URL.self) { urls, _ in
+            let folders = urls.filter { isDirectory($0) }
+            guard !folders.isEmpty else { return false }
+            folders.forEach { model.addFavorite($0) }
+            return true
+        } isTargeted: { favoritesTargeted = $0 }
         .onAppear { model.refreshVolumes() }
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.top, 12)
-            .padding(.bottom, 2)
     }
 
     /// 드라이브 행: 우측에 언마운트(꺼내기) 버튼 (제거 가능 볼륨만)
     private func driveRow(_ volume: VolumeItem) -> some View {
-        Button {
-            model.refreshVolumes()          // 클릭 시 용량 최신화
-            model.openInActivePane(volume.url)
-        } label: {
+        Label {
             HStack(spacing: 6) {
-                Image(systemName: volume.isRemovable ? "externaldrive" : "internaldrive")
-                    .frame(width: 16)
-                    .foregroundStyle(Color.accentColor)
-                Text(volume.name)
-                    .lineLimit(1)
+                Text(volume.name).lineLimit(1)
                 Spacer(minLength: 0)
                 if settings.showDiskSpace, let detail = volume.availableText(decimals: 2) {
                     Text(detail)
@@ -125,22 +81,26 @@ struct SidebarView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                // 부팅 볼륨("/")을 제외한 모든 볼륨에 꺼내기 버튼
                 if volume.url.standardizedFileURL.path != "/" {
                     Button {
                         model.eject(volume)
                     } label: {
-                        Image(systemName: "eject.fill")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "eject.fill").font(.system(size: 10))
                     }
                     .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
                     .help(L("Eject"))
                 }
             }
-            .contentShape(Rectangle())
+        } icon: {
+            Image(systemName: volume.isRemovable ? "externaldrive" : "internaldrive")
+                .foregroundStyle(Color.accentColor)
         }
-        .buttonStyle(SidebarRowButtonStyle())
+        .contentShape(Rectangle())
+        .onTapGesture {
+            model.refreshVolumes()
+            model.openInActivePane(volume.url)
+        }
     }
 
     /// 즐겨찾기 행: Finder 사이드바식 단색 심볼
@@ -180,26 +140,18 @@ struct SidebarView: View {
     }
 
     private func row(_ title: String, systemImage: String,
-                     detail: String? = nil,
+                     iconColor: Color = .accentColor,
                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage)
-                    .frame(width: 16)
-                    .foregroundStyle(Color.accentColor)
-                Text(title)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if let detail {
-                    Text(detail)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .contentShape(Rectangle())
+        Label {
+            Text(title).lineLimit(1)
+        } icon: {
+            Image(systemName: systemImage)
+                .font(systemImage == "circle.fill" ? .system(size: 9) : .body)
+                .foregroundStyle(iconColor)
         }
-        .buttonStyle(SidebarRowButtonStyle())
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
     }
 
     private func displayName(_ url: URL) -> String {
@@ -225,20 +177,3 @@ struct SidebarView: View {
     }
 }
 
-private struct SidebarRowButtonStyle: ButtonStyle {
-    @State private var hovering = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(configuration.isPressed
-                          ? Color.accentColor.opacity(0.25)
-                          : hovering ? Color.primary.opacity(0.07) : .clear)
-            )
-            .onHover { hovering = $0 }
-    }
-}

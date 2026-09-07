@@ -4,55 +4,23 @@ import MExplorerCore
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @State private var settings = SettingsStore.shared
+    @State private var searchText = ""
 
     var body: some View {
         @Bindable var model = model
         @Bindable var settings = settings
-        HStack(spacing: 0) {
-            // 사이드바: 왼쪽에서 전체 높이를 차지하는 독립 영역
+        NavigationSplitView {
             SidebarView()
-                .frame(width: CGFloat(settings.sidebarWidth))
-            Divider()
-            // 툴바 + 패인 영역
-            VStack(spacing: 0) {
-                TopToolbar()
-                Divider()
-                GeometryReader { geo in
-                    let previewW = model.showPreview ? CGFloat(settings.previewWidth) : 0
-                    let panesArea = max(320, geo.size.width - previewW)
-                    let leftW = panesArea * settings.centerFraction
-                    let rightW = panesArea - leftW
-                    let b2 = leftW                 // 좌패인 | 우패인 (센터)
-                    let b3 = leftW + rightW        // 우패인 | 프리뷰
-
-                    ZStack(alignment: .topLeading) {
-                        HStack(spacing: 0) {
-                            PaneView(side: .left).frame(width: leftW)
-                            PaneView(side: .right).frame(width: rightW)
-                            if model.showPreview {
-                                PreviewPane().frame(width: previewW)
-                            }
-                        }
-                        handle(at: b2, base: Double(leftW),
-                               range: Double(panesArea) * 0.2...Double(panesArea) * 0.8,
-                               onChange: { settings.centerFraction = $0 / Double(panesArea) },
-                               onEnded: {
-                                   var f = $0 / Double(panesArea)
-                                   if abs(f - 0.5) < 0.06 { f = 0.5 } // 센터 마그넷
-                                   settings.centerFraction = f
-                               })
-                        if model.showPreview {
-                            handle(at: b3, base: settings.previewWidth, range: 220...520,
-                                   invert: true) { settings.previewWidth = $0 }
-                        }
-                    }
-                }
-            }
+                .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 360)
+        } detail: {
+            detailPanes
+                .toolbar { toolbarContent }
+                .navigationTitle("")
         }
-        .overlay(alignment: .topLeading) {
-            // 사이드바 리사이즈 핸들(전체 높이)
-            handle(at: CGFloat(settings.sidebarWidth), base: settings.sidebarWidth,
-                   range: 150...360) { settings.sidebarWidth = $0 }
+        .searchable(text: $searchText, placement: .toolbar, prompt: L("Search"))
+        .onSubmit(of: .search) {
+            let query = searchText.trimmingCharacters(in: .whitespaces)
+            if !query.isEmpty { model.runSearch(query: query) }
         }
         .sheet(item: $model.sheet) { kind in
             switch kind {
@@ -106,7 +74,6 @@ struct ContentView: View {
                     .padding(.bottom, 28)
             }
         }
-        .background(WindowConfigurator(glass: settings.liquidGlass))
         .frame(minWidth: 960, minHeight: 520)
         .onAppear { MenuBarController.shared.apply() }
         .onReceive(NotificationCenter.default.publisher(
@@ -115,7 +82,91 @@ struct ContentView: View {
         }
     }
 
-    /// 경계 x 위에 배치되는 리사이즈 핸들 오버레이
+    /// 듀얼 패인 + 프리뷰 (센터/프리뷰 경계는 드래그 리사이즈)
+    private var detailPanes: some View {
+        @Bindable var settings = settings
+        return GeometryReader { geo in
+            let previewW = model.showPreview ? CGFloat(settings.previewWidth) : 0
+            let panesArea = max(320, geo.size.width - previewW)
+            let leftW = panesArea * settings.centerFraction
+            let rightW = panesArea - leftW
+            let b2 = leftW
+            let b3 = leftW + rightW
+
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    PaneView(side: .left).frame(width: leftW)
+                    Divider()
+                    PaneView(side: .right).frame(width: rightW)
+                    if model.showPreview {
+                        Divider()
+                        PreviewPane().frame(width: previewW)
+                    }
+                }
+                handle(at: b2, base: Double(leftW),
+                       range: Double(panesArea) * 0.2...Double(panesArea) * 0.8,
+                       onChange: { settings.centerFraction = $0 / Double(panesArea) },
+                       onEnded: {
+                           var f = $0 / Double(panesArea)
+                           if abs(f - 0.5) < 0.06 { f = 0.5 } // 센터 마그넷
+                           settings.centerFraction = f
+                       })
+                if model.showPreview {
+                    handle(at: b3, base: settings.previewWidth, range: 220...520,
+                           invert: true) { settings.previewWidth = $0 }
+                }
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigation) {
+            Button { model.activePane.goBack() } label: {
+                Image(systemName: "chevron.left")
+            }
+            .disabled(!model.activePane.history.canGoBack)
+            Button { model.activePane.goForward() } label: {
+                Image(systemName: "chevron.right")
+            }
+            .disabled(!model.activePane.history.canGoForward)
+            Button { model.activePane.goUp() } label: {
+                Image(systemName: "chevron.up")
+            }
+            .disabled(model.activePane.url.path == "/" || model.activePane.virtualTitle != nil)
+        }
+        ToolbarItemGroup {
+            Button { model.activePane.refresh() } label: {
+                Image(systemName: "arrow.clockwise")
+            }.help(L("Refresh"))
+            Button { model.sheet = .newFolder } label: {
+                Image(systemName: "folder.badge.plus")
+            }.help(L("New Folder"))
+            Button { model.sheet = .newFile } label: {
+                Image(systemName: "doc.badge.plus")
+            }.help(L("New File"))
+
+            Divider()
+
+            Button { model.copySelectionToOtherPane() } label: {
+                Image(systemName: "doc.on.doc")
+            }.help(L("Copy to Other Pane"))
+            Button { model.moveSelectionToOtherPane() } label: {
+                Image(systemName: "arrow.right.doc.on.clipboard")
+            }.help(L("Move to Other Pane"))
+            Button { model.trashSelection() } label: {
+                Image(systemName: "trash")
+            }.help(L("Move to Trash"))
+
+            Divider()
+
+            Button { model.showPreview.toggle() } label: {
+                Image(systemName: "sidebar.right")
+            }.help(L("Toggle Preview"))
+        }
+    }
+
+    /// 듀얼 패인 내 경계 리사이즈 핸들 오버레이
     private func handle(at x: CGFloat, base: Double, range: ClosedRange<Double>,
                         invert: Bool = false,
                         onChange: @escaping (Double) -> Void,
