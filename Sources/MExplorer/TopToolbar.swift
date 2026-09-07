@@ -46,9 +46,11 @@ struct TopToolbar: View {
             Spacer(minLength: 12)
 
             // 프리뷰 토글
-            iconButton(model.showPreview ? "sidebar.right" : "sidebar.right",
-                       help: L("Toggle Preview"),
-                       active: model.showPreview) { model.showPreview.toggle() }
+            group {
+                iconButton("sidebar.right",
+                           help: L("Toggle Preview"),
+                           active: model.showPreview) { model.showPreview.toggle() }
+            }
 
             // 검색창
             HStack(spacing: 4) {
@@ -74,19 +76,22 @@ struct TopToolbar: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .frame(width: 190)
-            .glassPanel(cornerRadius: 8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .frame(width: 200)
+            .glassCapsule()
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.vertical, 8)
         .glassBar()
     }
 
     @ViewBuilder
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         HStack(spacing: 2) { content() }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .glassCapsule()
     }
 
     private func iconButton(_ symbol: String, help: String,

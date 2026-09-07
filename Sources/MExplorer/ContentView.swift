@@ -101,8 +101,13 @@ struct ContentView: View {
                     .padding(.bottom, 28)
             }
         }
+        .background(WindowConfigurator())
         .frame(minWidth: 960, minHeight: 520)
         .onAppear { MenuBarController.shared.apply() }
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshVolumes()
+        }
     }
 
     /// 경계 x 위에 배치되는 리사이즈 핸들 오버레이

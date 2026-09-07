@@ -109,6 +109,7 @@ struct SidebarView: View {
     /// 드라이브 행: 우측에 언마운트(꺼내기) 버튼 (제거 가능 볼륨만)
     private func driveRow(_ volume: VolumeItem) -> some View {
         Button {
+            model.refreshVolumes()          // 클릭 시 용량 최신화
             model.openInActivePane(volume.url)
         } label: {
             HStack(spacing: 6) {
