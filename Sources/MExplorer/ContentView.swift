@@ -8,46 +8,51 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         @Bindable var settings = settings
-        VStack(spacing: 0) {
-            TopToolbar()
+        HStack(spacing: 0) {
+            // 사이드바: 왼쪽에서 전체 높이를 차지하는 독립 영역
+            SidebarView()
+                .frame(width: CGFloat(settings.sidebarWidth))
             Divider()
-            GeometryReader { geo in
-                let sidebarW = CGFloat(settings.sidebarWidth)
-                let previewW = model.showPreview ? CGFloat(settings.previewWidth) : 0
-                let panesArea = max(320, geo.size.width - sidebarW - previewW)
-                let leftW = panesArea * settings.centerFraction
-                let rightW = panesArea - leftW
-                let b1 = sidebarW                 // 사이드바 | 좌패인
-                let b2 = sidebarW + leftW         // 좌패인 | 우패인 (센터)
-                let b3 = sidebarW + leftW + rightW // 우패인 | 프리뷰
+            // 툴바 + 패인 영역
+            VStack(spacing: 0) {
+                TopToolbar()
+                Divider()
+                GeometryReader { geo in
+                    let previewW = model.showPreview ? CGFloat(settings.previewWidth) : 0
+                    let panesArea = max(320, geo.size.width - previewW)
+                    let leftW = panesArea * settings.centerFraction
+                    let rightW = panesArea - leftW
+                    let b2 = leftW                 // 좌패인 | 우패인 (센터)
+                    let b3 = leftW + rightW        // 우패인 | 프리뷰
 
-                ZStack(alignment: .topLeading) {
-                    HStack(spacing: 0) {
-                        SidebarView().frame(width: sidebarW)
-                        PaneView(side: .left).frame(width: leftW)
-                        PaneView(side: .right).frame(width: rightW)
-                        if model.showPreview {
-                            PreviewPane().frame(width: previewW)
+                    ZStack(alignment: .topLeading) {
+                        HStack(spacing: 0) {
+                            PaneView(side: .left).frame(width: leftW)
+                            PaneView(side: .right).frame(width: rightW)
+                            if model.showPreview {
+                                PreviewPane().frame(width: previewW)
+                            }
                         }
-                    }
-                    // 경계 위에 리사이즈 핸들을 오버레이(Table보다 위 → 히트테스트 우선)
-                    handle(at: b1, base: settings.sidebarWidth, range: 150...360) {
-                        settings.sidebarWidth = $0
-                    }
-                    handle(at: b2, base: Double(leftW),
-                           range: Double(panesArea) * 0.2...Double(panesArea) * 0.8,
-                           onChange: { settings.centerFraction = $0 / Double(panesArea) },
-                           onEnded: {
-                               var f = $0 / Double(panesArea)
-                               if abs(f - 0.5) < 0.06 { f = 0.5 } // 센터 마그넷
-                               settings.centerFraction = f
-                           })
-                    if model.showPreview {
-                        handle(at: b3, base: settings.previewWidth, range: 220...520,
-                               invert: true) { settings.previewWidth = $0 }
+                        handle(at: b2, base: Double(leftW),
+                               range: Double(panesArea) * 0.2...Double(panesArea) * 0.8,
+                               onChange: { settings.centerFraction = $0 / Double(panesArea) },
+                               onEnded: {
+                                   var f = $0 / Double(panesArea)
+                                   if abs(f - 0.5) < 0.06 { f = 0.5 } // 센터 마그넷
+                                   settings.centerFraction = f
+                               })
+                        if model.showPreview {
+                            handle(at: b3, base: settings.previewWidth, range: 220...520,
+                                   invert: true) { settings.previewWidth = $0 }
+                        }
                     }
                 }
             }
+        }
+        .overlay(alignment: .topLeading) {
+            // 사이드바 리사이즈 핸들(전체 높이)
+            handle(at: CGFloat(settings.sidebarWidth), base: settings.sidebarWidth,
+                   range: 150...360) { settings.sidebarWidth = $0 }
         }
         .sheet(item: $model.sheet) { kind in
             switch kind {

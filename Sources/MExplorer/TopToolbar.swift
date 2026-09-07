@@ -11,9 +11,6 @@ struct TopToolbar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            // 사이드바 폭만큼 비워 내비게이션을 왼쪽 패인 시작 위치에 정렬
-            Spacer().frame(width: max(0, CGFloat(settings.sidebarWidth) - 12))
-
             // 내비게이션 (왼쪽 패인 위)
             group {
                 iconButton("chevron.left", help: L("Back"),
