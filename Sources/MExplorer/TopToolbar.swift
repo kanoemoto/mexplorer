@@ -11,7 +11,10 @@ struct TopToolbar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            // 내비게이션 (왼쪽)
+            // 사이드바 폭만큼 비워 내비게이션을 왼쪽 패인 시작 위치에 정렬
+            Spacer().frame(width: max(0, CGFloat(settings.sidebarWidth) - 12))
+
+            // 내비게이션 (왼쪽 패인 위)
             group {
                 iconButton("chevron.left", help: L("Back"),
                            disabled: !pane.history.canGoBack) { pane.goBack() }
@@ -23,7 +26,7 @@ struct TopToolbar: View {
 
             Spacer(minLength: 12)
 
-            // 주요 작업 (가운데)
+            // 주요 작업 (오른쪽)
             group {
                 iconButton("arrow.clockwise", help: L("Refresh")) { pane.refresh() }
                 iconButton("folder.badge.plus", help: L("New Folder")) { model.sheet = .newFolder }
@@ -39,8 +42,6 @@ struct TopToolbar: View {
                 }
                 iconButton("trash", help: L("Move to Trash")) { model.trashSelection() }
             }
-
-            Spacer(minLength: 12)
 
             // 프리뷰 토글 + 검색 (오른쪽)
             group {
