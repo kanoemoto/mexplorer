@@ -11,7 +11,7 @@ struct TopToolbar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            // 내비게이션
+            // 내비게이션 (왼쪽)
             group {
                 iconButton("chevron.left", help: L("Back"),
                            disabled: !pane.history.canGoBack) { pane.goBack() }
@@ -21,18 +21,15 @@ struct TopToolbar: View {
                            disabled: pane.url.path == "/" || pane.virtualTitle != nil) { pane.goUp() }
             }
 
-            Divider().frame(height: 18)
+            Spacer(minLength: 12)
 
-            // 파일 작업
+            // 주요 작업 (가운데)
             group {
                 iconButton("arrow.clockwise", help: L("Refresh")) { pane.refresh() }
                 iconButton("folder.badge.plus", help: L("New Folder")) { model.sheet = .newFolder }
                 iconButton("doc.badge.plus", help: L("New File")) { model.sheet = .newFile }
             }
 
-            Divider().frame(height: 18)
-
-            // 패인 간 전송
             group {
                 iconButton("doc.on.doc", help: L("Copy to Other Pane")) {
                     model.copySelectionToOtherPane()
@@ -45,7 +42,7 @@ struct TopToolbar: View {
 
             Spacer(minLength: 12)
 
-            // 프리뷰 토글
+            // 프리뷰 토글 + 검색 (오른쪽)
             group {
                 iconButton("sidebar.right",
                            help: L("Toggle Preview"),
