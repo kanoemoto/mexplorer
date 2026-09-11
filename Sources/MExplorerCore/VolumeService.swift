@@ -52,6 +52,19 @@ public enum VolumeService {
         return values?.volumeAvailableCapacityForImportantUsage
     }
 
+    /// 두 경로가 같은 볼륨에 있는지. 판단할 수 없으면 false(= 느리지만 안전한 경로)를 쓴다.
+    /// 같은 볼륨이면 APFS clonefile/rename으로 즉시 끝나므로 진행 표시가 필요 없다.
+    public static func isSameVolume(_ a: URL, _ b: URL) -> Bool {
+        guard let left = volumeIdentifier(of: a), let right = volumeIdentifier(of: b) else {
+            return false
+        }
+        return left.isEqual(right)
+    }
+
+    private static func volumeIdentifier(of url: URL) -> (any NSObjectProtocol)? {
+        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier
+    }
+
     /// 경로가 볼륨 루트일 때 볼륨 이름 (아니면 nil). "/" → "Macintosh HD" 등.
     public static func volumeName(forRoot url: URL) -> String? {
         let path = url.standardizedFileURL.path
