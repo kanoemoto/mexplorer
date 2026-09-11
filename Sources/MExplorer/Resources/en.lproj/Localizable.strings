@@ -167,3 +167,6 @@
 "%1$d of %2$d items" = "%1$d of %2$d items";
 "Refresh" = "Refresh";
 "%@ available" = "%@ available";
+"Excluded Folders" = "Excluded Folders";
+"Comma-separated folder names to skip while searching." = "Comma-separated folder names to skip while searching.";
+"Restore Defaults" = "Restore Defaults";

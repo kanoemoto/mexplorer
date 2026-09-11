@@ -178,11 +178,17 @@ final class SettingsStore {
     var searchIgnoreCase: Bool { didSet { setBool(searchIgnoreCase, "search.ignoreCase") } }
     var searchLimit: Int { didSet { defaults.set(searchLimit, forKey: "search.limit") } }
     var searchExcludeLibraryCache: Bool { didSet { setBool(searchExcludeLibraryCache, "search.excludeLibCache") } }
+    /// 쉼표로 구분한 제외 폴더 이름 (설정 화면에서 직접 편집)
+    var searchExcludedFolders: String { didSet { defaults.set(searchExcludedFolders, forKey: "search.excludedFolders") } }
 
     var searchOptions: SearchOptions {
         SearchOptions(useRegex: searchUseRegex, ignoreCase: searchIgnoreCase,
-                      limit: searchLimit, excludeLibraryCache: searchExcludeLibraryCache)
+                      limit: searchLimit, excludeLibraryCache: searchExcludeLibraryCache,
+                      excludedFolderNames: SearchOptions.parseExcludedFolders(searchExcludedFolders))
     }
+
+    static let defaultExcludedFoldersText =
+        SearchOptions.formatExcludedFolders(SearchOptions.defaultExcludedFolders)
 
     // 레이아웃 폭 (드래그 리사이즈)
     var sidebarWidth: Double { didSet { defaults.set(sidebarWidth, forKey: "layout.sidebarWidth") } }
@@ -253,6 +259,8 @@ final class SettingsStore {
         searchIgnoreCase = b("search.ignoreCase", true)
         searchLimit = d.object(forKey: "search.limit") as? Int ?? 500
         searchExcludeLibraryCache = b("search.excludeLibCache", true)
+        searchExcludedFolders = d.string(forKey: "search.excludedFolders")
+            ?? SearchOptions.formatExcludedFolders(SearchOptions.defaultExcludedFolders)
         pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
         pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
         sidebarWidth = d.object(forKey: "layout.sidebarWidth") as? Double ?? 200

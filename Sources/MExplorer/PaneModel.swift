@@ -78,12 +78,26 @@ final class PaneModel {
 
     /// 태그 검색 결과 같은 가상 목록 표시
     func showVirtualListing(title: String, urls: [URL]) {
+        beginVirtualListing(title: title)
+        appendVirtualItems(urls.map(DirectoryLister.item(for:)))
+    }
+
+    /// 스트리밍 검색용: 빈 가상 목록으로 전환하고 결과를 기다린다.
+    /// history.visit은 여기서 한 번만 일어나야 하므로 배치마다 부르지 않는다.
+    func beginVirtualListing(title: String) {
         history.visit(from: url)
         virtualTitle = title
         watcher = nil
         selection.removeAll()
-        rawItems = urls.map(DirectoryLister.item(for:))
+        rawItems = []
         errorText = nil
+        applySort()
+    }
+
+    /// 스트리밍 검색 결과 한 배치를 현재 가상 목록에 덧붙인다.
+    func appendVirtualItems(_ newItems: [FileItem]) {
+        guard virtualTitle != nil, !newItems.isEmpty else { return }
+        rawItems.append(contentsOf: newItems)
         applySort()
     }
 

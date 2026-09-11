@@ -167,3 +167,6 @@
 "%1$d of %2$d items" = "%1$d de %2$d elementos";
 "Refresh" = "Actualizar";
 "%@ available" = "%@ disponibles";
+"Excluded Folders" = "Carpetas excluidas";
+"Comma-separated folder names to skip while searching." = "Nombres de carpetas separados por comas que se omiten al buscar.";
+"Restore Defaults" = "Restaurar valores predeterminados";

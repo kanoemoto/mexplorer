@@ -77,6 +77,7 @@ final class AppModel {
     var showPermissionSetup: Bool
 
     private var searchTask: Task<Void, Never>?
+    private var searchGeneration = 0
 
     private static let permissionSetupShownKey = "didShowPermissionSetup"
 
@@ -215,29 +216,41 @@ final class AppModel {
         sheet = .search
     }
 
-    /// 활성 패인의 현재 폴더를 재귀 검색해 결과를 가상 목록으로 표시
+    /// 활성 패인의 현재 폴더를 재귀 검색해 결과를 찾는 대로 가상 목록에 흘려보낸다.
     func runSearch(query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         let root = activePane.url
         let side = activeSide
         let options = SettingsStore.shared.searchOptions
-        isSearching = true
         searchTask?.cancel()
+        // 취소한 이전 검색의 늦은 배치가 새 검색 결과에 섞이지 않도록 세대를 센다.
+        searchGeneration += 1
+        let generation = searchGeneration
+        isSearching = true
+        pane(for: side).beginVirtualListing(title: L("Search: %@", trimmed))
+
         searchTask = Task.detached(priority: .userInitiated) {
-            let urls = FileSearchService.search(root: root, query: trimmed, options: options) {
+            FileSearchService.stream(root: root, query: trimmed, options: options) {
                 Task.isCancelled
+            } onBatch: { batch in
+                let items = batch.map(DirectoryLister.item(for:))
+                Task { @MainActor in
+                    guard self.searchGeneration == generation else { return }
+                    self.pane(for: side).appendVirtualItems(items)
+                }
             }
             await MainActor.run {
+                guard self.searchGeneration == generation else { return }
                 self.isSearching = false
-                self.pane(for: side).showVirtualListing(
-                    title: L("Search: %@", trimmed), urls: urls)
             }
         }
     }
 
+    /// 취소 시 지금까지 찾은 결과는 그대로 둔다.
     func cancelSearch() {
         searchTask?.cancel()
+        searchGeneration += 1
         isSearching = false
     }
 

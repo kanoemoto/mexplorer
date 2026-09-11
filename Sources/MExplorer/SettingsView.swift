@@ -220,6 +220,18 @@ private struct SearchSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section(L("Excluded Folders")) {
+                TextField(L("Excluded Folders"), text: $settings.searchExcludedFolders,
+                          prompt: Text("node_modules, Pods"))
+                    .labelsHidden()
+                Text(L("Comma-separated folder names to skip while searching."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button(L("Restore Defaults")) {
+                    settings.searchExcludedFolders = SettingsStore.defaultExcludedFoldersText
+                }
+                .disabled(settings.searchExcludedFolders == SettingsStore.defaultExcludedFoldersText)
+            }
         }
         .formStyle(.grouped)
     }

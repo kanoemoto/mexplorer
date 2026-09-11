@@ -167,3 +167,6 @@
 "%1$d of %2$d items" = "%2$d개 중 %1$d개";
 "Refresh" = "새로고침";
 "%@ available" = "%@ 사용 가능";
+"Excluded Folders" = "제외할 폴더";
+"Comma-separated folder names to skip while searching." = "검색에서 건너뛸 폴더 이름을 쉼표로 구분해 적는다.";
+"Restore Defaults" = "기본값 복원";
