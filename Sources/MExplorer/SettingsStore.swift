@@ -164,6 +164,7 @@ final class SettingsStore {
     // Control
     var returnOpensFiles: Bool { didSet { setBool(returnOpensFiles, "returnOpensFiles") } }
     var deleteToTrash: Bool { didSet { setBool(deleteToTrash, "deleteToTrash") } }
+    var spaceQuickLook: Bool { didSet { setBool(spaceQuickLook, "spaceQuickLook") } }
 
     // Sidebar sections
     var showDrives: Bool { didSet { setBool(showDrives, "sb.drives") } }
@@ -249,6 +250,7 @@ final class SettingsStore {
         hiddenContextItems = Set(d.stringArray(forKey: "hiddenContextItems") ?? [])
         returnOpensFiles = b("returnOpensFiles", true)
         deleteToTrash = b("deleteToTrash", false)
+        spaceQuickLook = b("spaceQuickLook", true)
         showDrives = b("sb.drives", true)
         showFavorites = b("sb.favorites", true)
         showRecents = b("sb.recents", true)

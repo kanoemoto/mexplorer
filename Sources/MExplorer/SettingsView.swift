@@ -117,6 +117,7 @@ private struct ControlSettingsView: View {
                 Toggle(L("Use Return to Open Files"), isOn: $settings.returnOpensFiles)
                 Toggle(L("Use Backspace/Delete to Trash Files"), isOn: $settings.deleteToTrash)
                 Toggle(L("Enable Arrow Key Navigation"), isOn: $settings.arrowKeyNavigation)
+                Toggle(L("Use Space for Quick Look"), isOn: $settings.spaceQuickLook)
             } footer: {
                 Text(L("Change how keys behave in the file list."))
                     .font(.caption)

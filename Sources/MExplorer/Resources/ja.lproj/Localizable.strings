@@ -170,3 +170,4 @@
 "Excluded Folders" = "除外するフォルダ";
 "Comma-separated folder names to skip while searching." = "検索時にスキップするフォルダ名をカンマ区切りで入力します。";
 "Restore Defaults" = "デフォルトに戻す";
+"Use Space for Quick Look" = "スペースキーでクイックルック";

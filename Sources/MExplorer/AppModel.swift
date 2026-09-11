@@ -494,6 +494,21 @@ final class AppModel {
         QuickLookManager.shared.show(urls: urls)
     }
 
+    /// 스페이스바: 활성 패인 선택 항목으로 훑어보기 토글
+    func toggleQuickLook(in side: PaneSide) {
+        activeSide = side
+        let urls = pane(for: side).selectedURLs
+        guard !urls.isEmpty else { return }
+        QuickLookManager.shared.toggle(urls: urls)
+    }
+
+    /// 훑어보기가 떠 있는 동안 선택이 바뀌면 미리보기도 따라간다.
+    /// 화살표 키는 패널이 `previewPanel(_:handle:)`에서 패인으로 돌려보낸다.
+    func quickLookSelectionChanged(in side: PaneSide) {
+        guard QuickLookManager.shared.isVisible, activeSide == side else { return }
+        QuickLookManager.shared.update(urls: pane(for: side).selectedURLs)
+    }
+
     func hasTag(_ tag: TagInfo, urls: Set<URL>) -> Bool {
         !urls.isEmpty && urls.allSatisfy { TagService.tags(of: $0).contains(tag.name) }
     }

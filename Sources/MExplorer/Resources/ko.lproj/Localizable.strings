@@ -170,3 +170,4 @@
 "Excluded Folders" = "제외할 폴더";
 "Comma-separated folder names to skip while searching." = "검색에서 건너뛸 폴더 이름을 쉼표로 구분해 적는다.";
 "Restore Defaults" = "기본값 복원";
+"Use Space for Quick Look" = "스페이스로 훑어보기";

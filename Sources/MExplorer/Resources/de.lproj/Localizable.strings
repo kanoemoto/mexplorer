@@ -170,3 +170,4 @@
 "Excluded Folders" = "Ausgeschlossene Ordner";
 "Comma-separated folder names to skip while searching." = "Kommagetrennte Ordnernamen, die bei der Suche übersprungen werden.";
 "Restore Defaults" = "Standard wiederherstellen";
+"Use Space for Quick Look" = "Leertaste für Übersicht";

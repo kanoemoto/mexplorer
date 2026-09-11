@@ -80,6 +80,7 @@ struct PaneView: View {
             }
             .onChange(of: pane.selection) { _, newValue in
                 if !newValue.isEmpty { model.activeSide = side }
+                model.quickLookSelectionChanged(in: side)
             }
             .onKeyPress(.return) {
                 guard settings.returnOpensFiles, !pane.selection.isEmpty else { return .ignored }
@@ -90,6 +91,11 @@ struct PaneView: View {
                 guard settings.deleteToTrash, !pane.selection.isEmpty else { return .ignored }
                 model.activeSide = side
                 model.trashSelection()
+                return .handled
+            }
+            .onKeyPress(.space) {
+                guard settings.spaceQuickLook, !pane.selection.isEmpty else { return .ignored }
+                model.toggleQuickLook(in: side)
                 return .handled
             }
             .onKeyPress(.leftArrow) {
