@@ -171,3 +171,8 @@
 "Comma-separated folder names to skip while searching." = "Nombres de carpetas separados por comas que se omiten al buscar.";
 "Restore Defaults" = "Restaurar valores predeterminados";
 "Use Space for Quick Look" = "Usar Espacio para Vista rápida";
+"External Apps" = "Apps externas";
+"Terminal" = "Terminal";
+"Text Editor" = "Editor de texto";
+"Choose…" = "Elegir…";
+"Default" = "Predeterminado";

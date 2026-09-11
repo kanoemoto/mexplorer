@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 import MExplorerCore
 
 /// 탭형 통합 설정 창 (⌘,)
@@ -189,6 +191,14 @@ private struct AdvancedSettingsView: View {
                     }
                 }
             }
+            Section(L("External Apps")) {
+                AppChooserRow(title: L("Terminal"),
+                              resolved: settings.terminalApp,
+                              path: $settings.terminalAppPath)
+                AppChooserRow(title: L("Text Editor"),
+                              resolved: settings.editorApp,
+                              path: $settings.editorAppPath)
+            }
             Section(L("Permissions")) {
                 Button(L("Set Up Permissions…")) {
                     model.showPermissionSetup = true
@@ -196,6 +206,39 @@ private struct AdvancedSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// 외부 앱 한 칸: 현재 앱 아이콘·이름 + 선택/기본값 복원.
+/// path가 비면 시스템 기본을 쓰며, resolved에 실제 사용될 앱이 들어온다.
+private struct AppChooserRow: View {
+    let title: String
+    let resolved: URL
+    @Binding var path: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title)
+            Spacer()
+            Image(nsImage: PaneView.icon(for: resolved))
+            Text(FileManager.default.displayName(atPath: resolved.path))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Button(L("Choose…")) { choose() }
+            if !path.isEmpty {
+                Button(L("Default")) { path = "" }
+            }
+        }
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        path = url.path
     }
 }
 

@@ -171,3 +171,8 @@
 "Comma-separated folder names to skip while searching." = "검색에서 건너뛸 폴더 이름을 쉼표로 구분해 적는다.";
 "Restore Defaults" = "기본값 복원";
 "Use Space for Quick Look" = "스페이스로 훑어보기";
+"External Apps" = "외부 앱";
+"Terminal" = "터미널";
+"Text Editor" = "텍스트 편집기";
+"Choose…" = "선택…";
+"Default" = "기본값";

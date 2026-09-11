@@ -157,15 +157,20 @@ final class AppModel {
 
     func openInTerminal(_ url: URL) {
         let folder = isDirectory(url) ? url : url.deletingLastPathComponent()
-        let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-        NSWorkspace.shared.open([folder], withApplicationAt: terminal,
-                                configuration: NSWorkspace.OpenConfiguration())
+        openExternally([folder], with: SettingsStore.shared.terminalApp)
     }
 
     func openInTextEditor(_ url: URL) {
-        let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
-        NSWorkspace.shared.open([url], withApplicationAt: textEdit,
-                                configuration: NSWorkspace.OpenConfiguration())
+        openExternally([url], with: SettingsStore.shared.editorApp)
+    }
+
+    /// 지정 앱으로 열되, 실패하면 이유를 알려 준다(설정한 앱이 폴더를 못 받는 경우 등).
+    private func openExternally(_ urls: [URL], with app: URL) {
+        NSWorkspace.shared.open(urls, withApplicationAt: app,
+                                configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
+            guard let error else { return }
+            Task { @MainActor in self?.alertMessage = error.localizedDescription }
+        }
     }
 
     private func isDirectory(_ url: URL) -> Bool {

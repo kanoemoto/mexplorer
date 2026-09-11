@@ -206,6 +206,25 @@ final class SettingsStore {
     }
 
     // Advanced
+    /// 외부 앱 지정. 빈 문자열이면 시스템 기본(Terminal.app / TextEdit.app)을 쓴다.
+    var terminalAppPath: String { didSet { defaults.set(terminalAppPath, forKey: "app.terminal") } }
+    var editorAppPath: String { didSet { defaults.set(editorAppPath, forKey: "app.editor") } }
+
+    /// 지정된 앱이 실제로 존재할 때만 URL을 돌려준다(앱 삭제 시 기본값으로 자동 폴백).
+    private func appURL(_ path: String) -> URL? {
+        guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
+    var terminalApp: URL {
+        appURL(terminalAppPath)
+            ?? URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+    }
+
+    var editorApp: URL {
+        appURL(editorAppPath) ?? URL(fileURLWithPath: "/System/Applications/TextEdit.app")
+    }
+
     var pathCopyStyle: PathCopyStyle { didSet { setRaw(pathCopyStyle, "pathCopyStyle") } }
     var pathJoin: PathJoin { didSet { setRaw(pathJoin, "pathJoin") } }
     var globalHotKeyEnabled: Bool { didSet { setBool(globalHotKeyEnabled, "globalHotKeyEnabled"); if loaded { GlobalHotKeyManager.shared.apply() } } }
@@ -263,6 +282,8 @@ final class SettingsStore {
         searchExcludeLibraryCache = b("search.excludeLibCache", true)
         searchExcludedFolders = d.string(forKey: "search.excludedFolders")
             ?? SearchOptions.formatExcludedFolders(SearchOptions.defaultExcludedFolders)
+        terminalAppPath = d.string(forKey: "app.terminal") ?? ""
+        editorAppPath = d.string(forKey: "app.editor") ?? ""
         pathCopyStyle = PathCopyStyle(rawValue: d.string(forKey: "pathCopyStyle") ?? "") ?? .posixPath
         pathJoin = PathJoin(rawValue: d.string(forKey: "pathJoin") ?? "") ?? .lineBreak
         sidebarWidth = d.object(forKey: "layout.sidebarWidth") as? Double ?? 200

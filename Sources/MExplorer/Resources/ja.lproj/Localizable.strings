@@ -171,3 +171,8 @@
 "Comma-separated folder names to skip while searching." = "検索時にスキップするフォルダ名をカンマ区切りで入力します。";
 "Restore Defaults" = "デフォルトに戻す";
 "Use Space for Quick Look" = "スペースキーでクイックルック";
+"External Apps" = "外部アプリ";
+"Terminal" = "ターミナル";
+"Text Editor" = "テキストエディタ";
+"Choose…" = "選択…";
+"Default" = "デフォルト";

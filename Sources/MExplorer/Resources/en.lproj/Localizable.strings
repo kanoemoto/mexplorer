@@ -171,3 +171,8 @@
 "Comma-separated folder names to skip while searching." = "Comma-separated folder names to skip while searching.";
 "Restore Defaults" = "Restore Defaults";
 "Use Space for Quick Look" = "Use Space for Quick Look";
+"External Apps" = "External Apps";
+"Terminal" = "Terminal";
+"Text Editor" = "Text Editor";
+"Choose…" = "Choose…";
+"Default" = "Default";
