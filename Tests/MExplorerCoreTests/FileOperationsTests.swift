@@ -137,4 +137,92 @@ final class FileOperationsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(
             atPath: otherDir.appendingPathComponent("sub/inner.txt").path))
     }
+
+    // MARK: - 덮어쓰기 정책
+
+    /// work/dup.txt 와 other/dup.txt 를 만들어 이름이 겹치는 상황을 만든다.
+    private func makeConflict() throws -> (source: URL, destinationDirectory: URL) {
+        let source = try makeFile("dup.txt", in: workDir, contents: "new")
+        _ = try makeFile("dup.txt", in: otherDir, contents: "old")
+        return (source, otherDir)
+    }
+
+    func testConflictsListsOnlyExistingNames() throws {
+        let (source, into) = try makeConflict()
+        let fresh = try makeFile("fresh.txt", in: workDir)
+
+        let conflicting = FileOperations.conflicts(for: [source, fresh], in: into)
+
+        XCTAssertEqual(conflicting, [source])
+    }
+
+    func testConflictsIgnoresItemsAlreadyInDestination() throws {
+        let (_, into) = try makeConflict()
+        let existing = into.appendingPathComponent("dup.txt")
+
+        XCTAssertTrue(FileOperations.conflicts(for: [existing], in: into).isEmpty,
+                      "제자리에 있는 항목은 충돌이 아니다")
+    }
+
+    func testKeepBothLeavesOriginalAndAddsRenamedCopy() throws {
+        let (source, into) = try makeConflict()
+
+        try FileOperations.copy(items: [source], to: into, resolution: .keepBoth)
+
+        XCTAssertEqual(try String(contentsOf: into.appendingPathComponent("dup.txt"),
+                                  encoding: .utf8), "old")
+        XCTAssertEqual(try String(contentsOf: into.appendingPathComponent("dup 2.txt"),
+                                  encoding: .utf8), "new")
+    }
+
+    func testSkipLeavesDestinationUntouched() throws {
+        let (source, into) = try makeConflict()
+
+        let written = try FileOperations.copy(items: [source], to: into, resolution: .skip)
+
+        XCTAssertTrue(written.isEmpty)
+        XCTAssertEqual(try String(contentsOf: into.appendingPathComponent("dup.txt"),
+                                  encoding: .utf8), "old")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: into.path), ["dup.txt"])
+    }
+
+    func testReplaceOverwritesUnderTheSameName() throws {
+        let (source, into) = try makeConflict()
+
+        try FileOperations.copy(items: [source], to: into, resolution: .replace)
+
+        XCTAssertEqual(try String(contentsOf: into.appendingPathComponent("dup.txt"),
+                                  encoding: .utf8), "new")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: into.path), ["dup.txt"],
+                       "덮어쓰기는 여분의 파일을 남기지 않는다")
+    }
+
+    func testReplaceWorksForMoveOnTheSameVolume() throws {
+        let (source, into) = try makeConflict()
+
+        try FileOperations.move(items: [source], to: into, resolution: .replace)
+
+        XCTAssertEqual(try String(contentsOf: into.appendingPathComponent("dup.txt"),
+                                  encoding: .utf8), "new")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    func testResolutionOnlyAppliesWhenNamesActuallyClash() throws {
+        let (source, into) = try makeConflict()
+        let fresh = try makeFile("fresh.txt", in: workDir)
+
+        let destination = try FileOperations.resolveDestination(for: fresh, in: into,
+                                                                resolution: .skip)
+
+        XCTAssertEqual(destination?.lastPathComponent, "fresh.txt",
+                       "겹치지 않으면 skip이어도 그대로 복사한다")
+    }
+
+    func testDuplicateStillAutoRenames() throws {
+        let (source, _) = try makeConflict()
+
+        let copies = try FileOperations.duplicate(items: [source])
+
+        XCTAssertEqual(copies.first?.lastPathComponent, "dup 2.txt")
+    }
 }
