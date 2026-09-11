@@ -130,6 +130,7 @@ final class SettingsStore {
 
     // Advanced
     var confirmDrops: Bool { didSet { setBool(confirmDrops, "confirmDrops") } }
+    var confirmOverwrite: Bool { didSet { setBool(confirmOverwrite, "confirmOverwrite") } }
 
     // Appearance
     var appearance: AppAppearance { didSet { setRaw(appearance, "appearance"); applyAppearance() } }
@@ -259,6 +260,7 @@ final class SettingsStore {
         showFolderSizes = b("showFolderSizes", false)
         arrowKeyNavigation = b("arrowKeyNavigation", false)
         confirmDrops = b("confirmDrops", false)
+        confirmOverwrite = b("confirmOverwrite", true)
         appearance = AppAppearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
         showFoldersInBold = b("showFoldersInBold", false)
         dimInactivePanels = b("dimInactivePanels", true)

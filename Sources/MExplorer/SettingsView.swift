@@ -179,6 +179,7 @@ private struct AdvancedSettingsView: View {
             }
             Section {
                 Toggle(L("Confirm before Dropping Files"), isOn: $settings.confirmDrops)
+                Toggle(L("Confirm before Overwriting Files"), isOn: $settings.confirmOverwrite)
                 Toggle(L("Show .DS_Store Files"), isOn: $settings.showDSStore)
             }
             Section(L("Global Hotkey")) {

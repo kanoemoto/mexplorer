@@ -12,6 +12,34 @@ struct PendingDrop {
     let destination: URL
 }
 
+/// 이름이 겹쳐 사용자의 결정을 기다리는 복사/이동.
+/// 항목마다 묻지 않고 한 번 물어 전체에 같은 정책을 적용한다.
+struct PendingTransfer {
+    let sources: [URL]
+    let destination: URL
+    let move: Bool
+    let conflicts: [URL]
+}
+
+/// 복사 스레드와 메인 액터가 함께 보는 취소 플래그.
+/// copyfile 콜백은 백그라운드에서 동기로 불리므로 메인 액터 상태를 직접 볼 수 없다.
+final class TransferControl: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+}
+
 /// 복사/이동 진행 상황 (ForkLift식 표시용)
 struct TransferProgress {
     var isMove: Bool
@@ -71,8 +99,9 @@ final class AppModel {
     var isBusy = false
     var isSearching = false
     var pendingDrop: PendingDrop?
+    var pendingTransfer: PendingTransfer?
     var transfer: TransferProgress?
-    private var transferCancelled = false
+    private var transferControl: TransferControl?
     /// 최초 실행 시 권한 설정 시트 표시 (닫으면 다시 뜨지 않음, 메뉴에서 재호출 가능)
     var showPermissionSetup: Bool
 
@@ -284,33 +313,64 @@ final class AppModel {
     }
 
     func cancelTransfer() {
-        transferCancelled = true
+        transferControl?.cancel()
     }
 
-    /// 진행 표시와 함께 복사/이동 (항목 단위 진행)
+    /// 이름이 겹치면 먼저 묻고, 아니면 바로 옮긴다.
     private func performTransfer(sources: [URL], to destination: URL, move: Bool) {
-        transferCancelled = false
+        let conflicts = FileOperations.conflicts(for: sources, in: destination)
+        guard SettingsStore.shared.confirmOverwrite, !conflicts.isEmpty else {
+            runTransfer(sources: sources, to: destination, move: move, resolution: .keepBoth)
+            return
+        }
+        pendingTransfer = PendingTransfer(sources: sources, destination: destination,
+                                          move: move, conflicts: conflicts)
+    }
+
+    func resolvePendingTransfer(_ resolution: ConflictResolution) {
+        guard let pending = pendingTransfer else { return }
+        pendingTransfer = nil
+        runTransfer(sources: pending.sources, to: pending.destination,
+                    move: pending.move, resolution: resolution)
+    }
+
+    func cancelPendingTransfer() {
+        pendingTransfer = nil
+    }
+
+    /// 진행 표시와 함께 복사/이동.
+    /// 같은 볼륨이면 clonefile/rename으로 즉시 끝나므로 기존 빠른 경로를 그대로 쓰고,
+    /// 다른 볼륨일 때만 copyfile로 바이트 단위 진행을 받는다.
+    private func runTransfer(sources: [URL], to destination: URL, move: Bool,
+                             resolution: ConflictResolution) {
+        let control = TransferControl()
+        transferControl = control
         transfer = TransferProgress(isMove: move, totalBytes: 0, copiedBytes: 0,
                                     index: 0, count: sources.count, currentName: "")
         Task.detached(priority: .userInitiated) {
             let sizes = sources.map { Self.itemSize($0) }
             let total = sizes.reduce(0, +)
             await MainActor.run { self.transfer?.totalBytes = total }
+            // 전체의 0.5%마다(최소 4MiB) 갱신해 메인 액터로 너무 자주 넘어가지 않게 한다.
+            let step = max(FileCopier.defaultProgressStep, total / 200)
 
             var copied: Int64 = 0
             var failure: String?
             for (i, source) in sources.enumerated() {
-                if await MainActor.run(body: { self.transferCancelled }) { break }
+                if control.isCancelled { break }
                 await MainActor.run {
                     self.transfer?.index = i + 1
                     self.transfer?.currentName = source.lastPathComponent
                 }
+                let base = copied
                 do {
-                    if move {
-                        try FileOperations.move(items: [source], to: destination)
-                    } else {
-                        try FileOperations.copy(items: [source], to: destination)
+                    try Self.transferOne(source, to: destination, move: move,
+                                         resolution: resolution,
+                                         control: control, progressStep: step) { bytes in
+                        Task { @MainActor in self.transfer?.copiedBytes = base + bytes }
                     }
+                } catch is CancellationError {
+                    break
                 } catch {
                     failure = error.localizedDescription
                     break
@@ -322,11 +382,39 @@ final class AppModel {
             let finalFailure = failure
             await MainActor.run {
                 self.transfer = nil
+                self.transferControl = nil
                 if let finalFailure { self.alertMessage = finalFailure }
                 else if SettingsStore.shared.soundEffects { NSSound(named: "Pop")?.play() }
                 self.leftPane.refresh()
                 self.rightPane.refresh()
             }
+        }
+    }
+
+    /// 항목 하나 옮기기. 볼륨이 같으면 빠른 경로, 다르면 진행을 보고하는 copyfile.
+    nonisolated private static func transferOne(
+        _ source: URL, to destination: URL, move: Bool,
+        resolution: ConflictResolution,
+        control: TransferControl, progressStep: Int64,
+        onProgress: @escaping (Int64) -> Void
+    ) throws {
+        guard !VolumeService.isSameVolume(source, destination) else {
+            if move {
+                try FileOperations.move(items: [source], to: destination, resolution: resolution)
+            } else {
+                try FileOperations.copy(items: [source], to: destination, resolution: resolution)
+            }
+            return
+        }
+        let written = try FileCopier.copy(from: source, into: destination,
+                                          resolution: resolution, progressStep: progressStep,
+                                          shouldCancel: { control.isCancelled },
+                                          onProgress: onProgress)
+        // 건너뛴 항목은 원본을 지우면 안 된다.
+        guard written != nil else { return }
+        // 볼륨이 다른 이동은 복사가 끝난 뒤 원본을 지운다.
+        if move {
+            try FileManager.default.removeItem(at: source)
         }
     }
 

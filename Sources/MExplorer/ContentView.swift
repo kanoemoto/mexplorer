@@ -53,6 +53,22 @@ struct ContentView: View {
             Button(L("Copy")) { model.confirmPendingDrop() }
             Button(L("Cancel"), role: .cancel) { model.cancelPendingDrop() }
         }
+        .confirmationDialog(
+            L("%d items with the same name already exist.",
+              model.pendingTransfer?.conflicts.count ?? 0),
+            isPresented: Binding(
+                get: { model.pendingTransfer != nil },
+                set: { if !$0 { model.cancelPendingTransfer() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(L("Keep Both")) { model.resolvePendingTransfer(.keepBoth) }
+            Button(L("Replace"), role: .destructive) { model.resolvePendingTransfer(.replace) }
+            Button(L("Skip")) { model.resolvePendingTransfer(.skip) }
+            Button(L("Cancel"), role: .cancel) { model.cancelPendingTransfer() }
+        } message: {
+            Text(L("Replaced items are moved to the Trash."))
+        }
         .overlay(alignment: .bottomTrailing) {
             if model.isBusy || model.isSearching {
                 HStack(spacing: 8) {
