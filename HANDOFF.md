@@ -32,7 +32,8 @@ docs/superpowers/specs/    # 설계·계획 문서
 
 ### Core (UI 비의존, 전부 테스트 있음)
 - `DirectoryLister` 나열·정렬(폴더 우선) / `FileOperations` 복사·이동·휴지통·생성·이름변경·압축(zip)·복제·가상본(+이름 유일화)
-- `FileSearchService` 재귀 파일명/정규식 검색(취소 가능) / `FolderSize` 재귀 용량 / `BatchRename` 일괄 이름변경
+- `FileSearchService` 재귀 파일명/정규식 검색(취소 가능·배치 스트리밍·폴더 제외) / `FolderSize` 재귀 용량 / `BatchRename` 일괄 이름변경
+- `FileCopier` copyfile(3) 기반 바이트 단위 진행 복사(취소 시 반쪽 파일 정리) / `ConflictResolution` 덮어쓰기 정책
 - `NavigationHistory` 뒤로/앞으로 / `DirectoryWatcher` 변경 감지 / `VolumeService` 볼륨·용량 / `TagService` Finder 태그 / `PermissionService` 권한 / `Workspace` 저장 레이아웃
 
 ### App 계층 핵심
@@ -44,7 +45,9 @@ docs/superpowers/specs/    # 설계·계획 문서
 
 ### UI 구조 (현재: 완전 네이티브 크롬)
 - `ContentView` = `NavigationSplitView { SidebarView } detail: { detailPanes.toolbar{...} }` + `.searchable`.
-- `SidebarView` = `List(.sidebar)` 네이티브 소스 리스트(드라이브/즐겨찾기/최근/워크스페이스/태그).
+- `SidebarView` = `List(selection:)` 네이티브 소스 리스트. 선택은 `SidebarTarget`(drive/favorite/recent)이고
+  **활성 패인의 현재 경로에서 파생**된다(따라서 이미 선택된 행 재클릭도 안전). 태그·워크스페이스·이력 지우기는
+  목적지가 아니라 동작이므로 태그를 달지 않아 선택되지 않는다.
 - `detailPanes` = GeometryReader 안 ZStack: 좌/우 `PaneView` + `PreviewPane`, 센터·프리뷰 경계에 `ResizeDivider` **오버레이**(Table가 인접 디바이더 클릭을 가로채므로 반드시 오버레이로).
 - `PaneView` = `Table`(컬럼 커스터마이즈 `TableColumnCustomization`) + `PathBar`(홈아이콘+브레드크럼) + 하단 상태바(선택 개수·크기·여유공간) + `PaneClickActivator`(빈 영역 클릭 활성화, 로컬 이벤트 모니터).
 
@@ -68,6 +71,8 @@ docs/superpowers/specs/    # 설계·계획 문서
 14. **듀얼 패인 UX** — 빈 영역 클릭 활성화, 선택 유지, 컬럼 헤더 커스터마이즈, 상태 바, **ForkLift식 복사/이동 진행 패널**(크로스 볼륨에서 바이트/항목 진행·취소).
 15. **레이아웃/스타일** — 영역 경계 드래그 리사이즈(사이드바/센터/프리뷰) + **센터 마그넷**(놓을 때 중앙 근처 스냅), 부드러운 드래그(절대 변위 방식), 용량 자릿수(사이드바 2·패인 1), 사이드바 전체 높이 분리.
 16. **완전 네이티브 크롬** — `NavigationSplitView` + 시스템 `.toolbar` + `.searchable`. macOS 26 Liquid Glass 자동 적용. (Liquid Glass 토글은 무의미해져 제거.)
+17. **v0.1.0 이후** — 스페이스바 훑어보기, 외부 터미널·에디터 앱 지정, 사이드바 네이티브 선택,
+    검색 결과 스트리밍 + 제외 폴더, 바이트 단위 복사 진행, 덮어쓰기 확인(둘 다 유지/바꾸기/건너뛰기).
 
 ---
 
@@ -77,16 +82,42 @@ docs/superpowers/specs/    # 설계·계획 문서
 - **리사이즈 떨림 방지**: 증분 델타를 레이아웃에 되먹이면 진동. `ResizeDivider`는 드래그 시작 `base` 스냅샷 + `.global` 좌표 절대 변위로 계산.
 - **SettingsStore 재귀 크래시**: `@Observable` setter가 init 중 didSet을 실행 → 아직 생성 중인 `.shared` 재귀 접근으로 크래시. `loaded` 플래그로 side-effect 차단(현재 적용됨).
 - **같은 볼륨 복사는 APFS clonefile로 즉시 완료** → 진행 패널이 안 뜬다(정상). 진행 UI는 크로스 볼륨에서 확인.
+  `AppModel.transferOne`이 `VolumeService.isSameVolume`으로 갈라 같은 볼륨은 기존 빠른 경로,
+  다른 볼륨만 `FileCopier`(진행 보고)를 쓴다. **이 분기를 없애면 복사가 느려진다.**
+- **copyfile 콜백은 백그라운드 스레드에서 동기로 불린다** → 메인 액터 상태를 직접 못 본다.
+  취소 플래그는 `TransferControl`(NSLock)로 주고받고, 진행 보고는 `progressStep`으로 솎아
+  메인 액터 홉을 전체의 0.5% 간격(최소 4MiB)으로 제한한다.
+- **검색 세대 카운터**: `searchTask.cancel()`만으로는 이전 검색의 늦은 배치가 새 결과에 섞인다.
+  `AppModel.searchGeneration`을 캡처해 메인 액터에서 매번 대조한다.
+- **크로스 볼륨 `.replace`는 임시 이름으로 먼저 복사한다**(`FileCopier.copy(from:into:resolution:)`).
+  기존 항목을 먼저 치우면 복사가 중간에 실패했을 때 원본은 휴지통에, 새 복사본은 없는 상태가 된다.
+  **순서를 바꾸지 말 것.**
+- **훑어보기 패널이 키 창을 가져가므로 화살표가 패인에 닿지 않는다.**
+  `QuickLookManager`가 `QLPreviewPanelDelegate.previewPanel(_:handle:)`에서 위/아래 화살표만
+  원래 창으로 `sendEvent`해 되돌려 보낸다. 좌/우는 앱의 뒤로가기/열기라서 넘기지 않고,
+  Esc도 넘기지 않아야 패널이 스스로 닫힌다. 선택이 바뀌면 `PaneView.onChange(of:)` →
+  `AppModel.quickLookSelectionChanged` → `QuickLookManager.update`로 미리보기를 갱신한다.
+- **스페이스바 훑어보기는 Table의 다중 단어 타입셀렉트와 충돌한다.** 선택이 있는 상태에서 스페이스를
+  가로채므로 "my file" 같은 공백 포함 타이핑 검색이 끊긴다. Finder는 첫 타건일 때만 훑어보기를 여는데,
+  그 타이밍 판별이 SwiftUI에서 어려워 설정(Control > Use Space for Quick Look)으로 끄게 해 두었다.
+- **드롭 확인 + 덮어쓰기 확인이 둘 다 켜져 있으면 다이얼로그가 연달아 두 번 뜬다**(서로 다른 질문이라 의도된 동작).
+- **덮어쓰기 정책은 copy/move에만 적용**. `duplicate`/`newFolder`/`newFile`/`makeAlias`/`compress`는
+  항상 이름을 유일화하는 것이 본래 목적이므로 `resolution`을 넘기지 않는다.
+- **GUI 검증 시 인스턴스가 하나인지 먼저 확인할 것.** `swift run`과 `build/MExplorer.app`이 동시에 떠 있으면
+  키 입력은 앞선 창으로, 로그는 다른 프로세스로 가서 진단이 완전히 어긋난다(실제로 `sel=0` 오진을 유발했다).
+  또 `swift run`은 번들이 아니라 UserDefaults 도메인이 `dev.jxpower.mexplorer`가 아닌 `MExplorer`다.
+  AX로 검증할 때는 `System Events`의 `outline`/`AXStaticText` 값을 읽는 편이 스크린샷보다 정확하고 안전하다.
 - **Orca 자동화 한계**: 합성 드래그/키/버튼 클릭이 SwiftUI/AppKit에 잘 안 먹음. 실검증은 CGEvent 실제 드래그/`osascript keystroke`로. 앱이 **프론트일 때만** CGEvent가 전달됨. `open` 시마다 창 위치가 바뀌니 좌표는 매번 스크린샷에서 재측정.
 - **macOS 권한**: Downloads 등 보호 폴더는 셸 접근 불가 → Finder(osascript)로 우회. Orca Computer Use는 손쉬운 사용+화면 기록 권한 필요.
 
 ---
 
 ## 5. 다음 작업 후보 (미구현/개선)
-- 네이티브 전환 후 사이드바 선택 하이라이트가 비네이티브(버튼 탭 방식). `List(selection:)` 기반으로 다듬기 여지.
-- 검색 결과 스트리밍(현재 전체 스캔 후 표시), `node_modules`/`.git` 등 대형 폴더 제외.
-- 복사 진행 바이트 단위(현재 항목 단위, copyfile 콜백으로 세분화 가능).
-- 외부 터미널/에디터 앱 사용자 지정, 덮어쓰기 확인 다이얼로그.
+- **설정 탭 제목이 번역되지 않는다.** `General/Appearance/Control/Sidebar/Search/Shortcuts/Advanced/About`,
+  `Keep Folders on Top`, `Shortcut` 키가 `.lproj`에 없어 4개 언어에서 영어로 뜬다(키 텍스트 폴백). 10줄이면 해결.
+- 큰 폴더를 옮길 때 `performTransfer`가 시작 전에 `FolderSize.calculate`로 전체를 먼저 훑어 0%에서 멈춘 듯 보인다.
+  총량을 점진적으로 갱신하거나 먼저 항목 수만으로 시작하는 방식 검토.
+- 덮어쓰기 확인이 "전체에 같은 정책" 방식이다. 항목별로 묻고 싶으면 백그라운드 작업에 continuation 배관이 필요.
 - Inspector(프리뷰) 섹션 재정렬·표시 토글, Vim 모드, Finder 즐겨찾기 동기화(FDA).
 
 ---
