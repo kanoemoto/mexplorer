@@ -14,6 +14,12 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @State private var settings = SettingsStore.shared
     @State private var favoritesTargeted = false
+    /// 재정렬 드래그가 올라가 있는 즐겨찾기 행 (삽입선 표시용)
+    @State private var reorderTarget: URL?
+
+    private static let insertionLineHeight: CGFloat = 2
+    /// List가 넣던 행 여백(실측 약 7.75pt)을 대신할 값
+    private static let rowVerticalPadding: CGFloat = 7
 
     var body: some View {
         List(selection: selectionBinding) {
@@ -27,7 +33,34 @@ struct SidebarView: View {
             if settings.showFavorites {
                 Section(L("Favorites")) {
                     ForEach(model.favorites, id: \.self) { url in
-                        favoriteRow(url).tag(SidebarTarget.favorite(url))
+                        favoriteRow(url)
+                            .tag(SidebarTarget.favorite(url))
+                            // 경로를 문자열로 끈다. URL로 끌면 패인의 드롭 대상이 받아
+                            // 의도치 않은 복사가 일어나므로 타입으로 갈라 놓는다.
+                            .draggable(url.path)
+                            .dropDestination(for: String.self) { items, _ in
+                                guard let path = items.first else { return false }
+                                return model.moveFavorite(fromPath: path, before: url)
+                            } isTargeted: { targeted in
+                                reorderTarget = targeted ? url : (reorderTarget == url ? nil : reorderTarget)
+                            }
+                            // 삽입선은 항목과 항목 "사이"(행 경계)에 놓여야 한다.
+                            // 기본 상태에서 overlay(.top)은 행 전체가 아니라 내용(라벨) 위에
+                            // 정렬돼 경계보다 7.75pt 아래에 그려지고, offset으로 끌어올리면
+                            // 행 밖으로 나가 잘려 아예 사라진다.
+                            // 그래서 List 행 여백을 없애고 같은 크기를 내용에 직접 넣는다.
+                            // 이러면 뷰 경계 = 행 경계라 선이 정확히 사이에 걸린다.
+                            .padding(.vertical, Self.rowVerticalPadding)
+                            .listRowInsets(EdgeInsets())
+                            .overlay(alignment: .top) {
+                                if reorderTarget == url {
+                                    Capsule()
+                                        .fill(Color.accentColor)
+                                        .frame(height: Self.insertionLineHeight)
+                                        .padding(.horizontal, 6)
+                                        .offset(y: -Self.insertionLineHeight / 2)
+                                }
+                            }
                     }
                 }
             }

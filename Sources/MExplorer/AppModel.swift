@@ -795,6 +795,26 @@ final class AppModel {
         persistPaths(favorites, key: Self.favoritesKey)
     }
 
+    /// 사이드바에서 끌어 순서 바꾸기. dragged를 target **바로 앞**에 끼워 넣는다.
+    ///
+    /// 방향에 따라 앞/뒤가 달라지면 삽입선을 어디에 그려야 할지도 달라져 표시와 결과가 어긋난다.
+    /// "항상 대상 앞"으로 통일해야 선을 늘 대상 행 위 경계에 그릴 수 있다.
+    ///
+    /// SwiftUI의 ForEach.onMove는 섹션이 여러 개인 List에서 드롭 위치를 리스트 전체 기준으로
+    /// 계산해 삽입선이 엉뚱한 섹션(최근 항목 등)에 그려진다. 그래서 행 단위로 직접 처리한다.
+    @discardableResult
+    func moveFavorite(fromPath path: String, before target: URL) -> Bool {
+        let dragged = URL(fileURLWithPath: path)
+        guard let from = favorites.firstIndex(of: dragged),
+              let to = favorites.firstIndex(of: target),
+              from != to else { return false }
+        let moved = favorites.remove(at: from)
+        // 아래로 옮길 때는 제거로 뒤쪽 인덱스가 한 칸 당겨진다.
+        favorites.insert(moved, at: from < to ? to - 1 : to)
+        persistPaths(favorites, key: Self.favoritesKey)
+        return true
+    }
+
     func removeFavorite(_ url: URL) {
         favorites.removeAll { $0 == url }
         persistPaths(favorites, key: Self.favoritesKey)
