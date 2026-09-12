@@ -18,6 +18,7 @@ struct PaneView: View {
         @Bindable var settings = settings
         VStack(spacing: 0) {
             PathBar(side: side)
+            statusBar
             Divider()
 
             if let errorText = pane.errorText {
@@ -109,9 +110,6 @@ struct PaneView: View {
                 model.open(urls: pane.selection, in: side)
                 return .handled
             }
-
-            Divider()
-            statusBar
         }
         .background(Color(nsColor: .controlBackgroundColor))
         .background(PaneClickActivator { model.activeSide = side })
@@ -126,7 +124,8 @@ struct PaneView: View {
         }
     }
 
-    /// 하단 상태 바: 선택 개수·크기 + 볼륨 여유 공간(패인 내부는 소수 1자리)
+    /// 경로 바 아래 상태 줄: 선택 개수·크기 + 볼륨 여유 공간(패인 내부는 소수 1자리).
+    /// 경로 바와 같은 배경을 써서 머리글 한 덩어리로 보이게 한다.
     @ViewBuilder
     private var statusBar: some View {
         let selected = pane.selectedItems
@@ -151,12 +150,12 @@ struct PaneView: View {
         .foregroundStyle(.secondary)
         .lineLimit(1)
         .padding(.horizontal, 8)
-        .padding(.vertical, 3)
+        .padding(.bottom, 4)
         .background(alignment: .center) {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial)
                 if model.activeSide == side {
-                    Rectangle().fill(Color.accentColor.opacity(0.08))
+                    Rectangle().fill(Color.accentColor.opacity(0.10))
                 }
             }
         }

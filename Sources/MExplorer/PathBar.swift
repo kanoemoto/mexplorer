@@ -59,7 +59,8 @@ struct PathBar: View {
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .padding(.top, 5)
+        .padding(.bottom, 2)
         .background(alignment: .center) {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial)
