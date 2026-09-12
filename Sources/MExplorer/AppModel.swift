@@ -108,6 +108,17 @@ final class AppModel {
     private var searchTask: Task<Void, Never>?
     private var searchGeneration = 0
 
+    /// 선택 항목이 가진 Finder 태그. 메뉴바 Tags 체크 표시가 매번 xattr을 읽지 않도록 캐시한다.
+    private(set) var selectionTags: Set<String> = []
+    /// 태그 계산은 선택 항목마다 xattr을 읽으므로 과도한 선택에서는 건너뛴다.
+    private static let maxTaggedSelection = 100
+
+    /// "다음으로 열기" 후보 캐시. LaunchServices 질의가 비싸서 확장자별로 재사용한다.
+    @ObservationIgnored private var applicationCache: [String: [URL]] = [:]
+    /// 붙여넣기 가능 여부 캐시. 메뉴가 다시 그려질 때마다 페이스트보드를 읽지 않도록 한다.
+    @ObservationIgnored private var pasteboardChangeCount = -1
+    @ObservationIgnored private var cachedCanPaste = false
+
     private static let permissionSetupShownKey = "didShowPermissionSetup"
 
     private static let favoritesKey = "favorites.paths"
@@ -519,14 +530,27 @@ final class AppModel {
         }
     }
 
-    /// "다음으로 열기" 후보 앱 목록 (기본 앱이 맨 앞)
+    /// "다음으로 열기" 후보 앱 목록 (기본 앱이 맨 앞).
+    /// 확장자가 같으면 결과도 같으므로 캐시한다. 확장자가 없는 파일·번들은
+    /// 확장자만으로 판단할 수 없어 캐시하지 않고 매번 묻는다.
     func applications(toOpen url: URL) -> [URL] {
+        let key = url.pathExtension.lowercased()
+        if !key.isEmpty, let cached = applicationCache[key] { return cached }
         var apps = NSWorkspace.shared.urlsForApplications(toOpen: url)
         if let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url),
            let index = apps.firstIndex(of: defaultApp) {
             apps.move(fromOffsets: IndexSet(integer: index), toOffset: 0)
         }
-        return Array(apps.prefix(20))
+        let result = Array(apps.prefix(20))
+        if !key.isEmpty { applicationCache[key] = result }
+        return result
+    }
+
+    /// 메뉴바 "다음으로 열기"용. 한 개만 선택했을 때만 후보를 만든다.
+    func applicationsForSelection() -> [URL] {
+        let urls = activePane.selectedURLs
+        guard urls.count == 1, let url = urls.first else { return [] }
+        return applications(toOpen: url)
     }
 
     func open(urls: [URL], with appURL: URL) {
@@ -542,10 +566,16 @@ final class AppModel {
     }
 
     var canPaste: Bool {
-        NSPasteboard.general.canReadObject(
-            forClasses: [NSURL.self],
-            options: [.urlReadingFileURLsOnly: true]
-        )
+        let pasteboard = NSPasteboard.general
+        let count = pasteboard.changeCount
+        if count != pasteboardChangeCount {
+            pasteboardChangeCount = count
+            cachedCanPaste = pasteboard.canReadObject(
+                forClasses: [NSURL.self],
+                options: [.urlReadingFileURLsOnly: true]
+            )
+        }
+        return cachedCanPaste
     }
 
     func pasteIntoActivePane() {
@@ -595,11 +625,112 @@ final class AppModel {
         QuickLookManager.shared.toggle(urls: urls)
     }
 
+    /// 패인 선택이 바뀌었을 때 따라가야 하는 것들.
+    func selectionChanged(in side: PaneSide) {
+        quickLookSelectionChanged(in: side)
+        refreshSelectionTags()
+    }
+
     /// 훑어보기가 떠 있는 동안 선택이 바뀌면 미리보기도 따라간다.
     /// 화살표 키는 패널이 `previewPanel(_:handle:)`에서 패인으로 돌려보낸다.
-    func quickLookSelectionChanged(in side: PaneSide) {
+    private func quickLookSelectionChanged(in side: PaneSide) {
         guard QuickLookManager.shared.isVisible, activeSide == side else { return }
         QuickLookManager.shared.update(urls: pane(for: side).selectedURLs)
+    }
+
+    /// 선택 항목 전부가 가진 태그만 모은다(컨텍스트 메뉴의 hasTag와 같은 기준).
+    /// 선택이 바뀔 때뿐 아니라 태그를 켜고 끈 뒤에도 불러야 체크 표시가 어긋나지 않는다.
+    private func refreshSelectionTags() {
+        let urls = activePane.selectedURLs
+        guard !urls.isEmpty, urls.count <= Self.maxTaggedSelection else {
+            selectionTags = []
+            return
+        }
+        var shared = Set(TagService.tags(of: urls[0]))
+        for url in urls.dropFirst() {
+            shared.formIntersection(TagService.tags(of: url))
+            if shared.isEmpty { break }
+        }
+        selectionTags = shared
+    }
+
+    // MARK: - 메뉴바에서 부르는 활성 패인 동작
+    // 컨텍스트 메뉴는 클릭한 항목을, 메뉴바는 활성 패인의 현재 선택을 대상으로 한다.
+
+    var selectionCount: Int { activePane.selection.count }
+    var hasSelection: Bool { !activePane.selection.isEmpty }
+    /// 이름 변경·정보 보기처럼 대상이 하나여야 하는 명령용
+    var hasSingleSelection: Bool { activePane.selection.count == 1 }
+
+    func openSelection() {
+        guard hasSelection else { return }
+        open(urls: activePane.selection, in: activeSide)
+    }
+
+    func quickLookSelection() {
+        let urls = activePane.selectedURLs
+        guard !urls.isEmpty else { return }
+        QuickLookManager.shared.toggle(urls: urls)
+    }
+
+    func getInfoForSelection() {
+        guard let url = activePane.selectedURLs.first else { return }
+        sheet = .info(url)
+    }
+
+    func duplicateSelection() { duplicate(urls: activePane.selectedURLs) }
+    func makeAliasForSelection() { makeAlias(urls: activePane.selectedURLs) }
+    func compressSelection() { compress(urls: activePane.selectedURLs) }
+    func copySelectionToPasteboard() { copyToPasteboard(urls: activePane.selectedURLs) }
+    func copySelectionPathToPasteboard() { copyPathToPasteboard(urls: activePane.selectedURLs) }
+    func toggleTagOnSelection(_ tag: TagInfo) {
+        toggleTag(tag, urls: Set(activePane.selectedURLs))
+    }
+
+    func selectAllInActivePane() {
+        activePane.selectAll()
+        selectionChanged(in: activeSide)
+    }
+
+    func refreshActivePane() {
+        activePane.refresh()
+        refreshVolumes()
+    }
+
+    /// 선택이 있으면 그 항목을, 없으면 현재 폴더를 대상으로 한다(컨텍스트 메뉴와 같은 규칙).
+    private var selectionOrCurrentFolder: URL? {
+        activePane.selectedURLs.first ?? (activePane.virtualTitle == nil ? activePane.url : nil)
+    }
+
+    func openSelectionInTerminal() {
+        guard let url = selectionOrCurrentFolder else { return }
+        openInTerminal(url)
+    }
+
+    func openSelectionInTextEditor() {
+        guard let url = activePane.selectedURLs.first, !isDirectory(url) else { return }
+        openInTextEditor(url)
+    }
+
+    func revealSelectionInFinder() {
+        let urls = activePane.selectedURLs
+        NSWorkspace.shared.activateFileViewerSelecting(urls.isEmpty ? [activePane.url] : urls)
+    }
+
+    /// 선택한 폴더들을, 선택이 없으면 현재 폴더를 즐겨찾기에 넣는다.
+    func addSelectionToFavorites() {
+        let folders = activePane.selectedURLs.filter { isDirectory($0) }
+        if folders.isEmpty {
+            guard activePane.virtualTitle == nil else { return }
+            addFavorite(activePane.url)
+        } else {
+            folders.forEach { addFavorite($0) }
+        }
+    }
+
+    var canAddSelectionToFavorites: Bool {
+        if activePane.selectedURLs.contains(where: { isDirectory($0) }) { return true }
+        return activePane.selection.isEmpty && activePane.virtualTitle == nil
     }
 
     func hasTag(_ tag: TagInfo, urls: Set<URL>) -> Bool {
@@ -617,6 +748,7 @@ final class AppModel {
         }
         leftPane.refresh()
         rightPane.refresh()
+        refreshSelectionTags()
     }
 
     private func runOperation(_ work: @escaping () throws -> Void) {

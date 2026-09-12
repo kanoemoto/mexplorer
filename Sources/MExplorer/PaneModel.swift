@@ -128,6 +128,10 @@ final class PaneModel {
                                        foldersFirst: SettingsStore.shared.keepFoldersOnTop)
     }
 
+    func selectAll() {
+        selection = Set(items.map(\.url))
+    }
+
     /// 설정 변경 등으로 현재 목록만 재정렬
     func resort() {
         applySort()

@@ -29,23 +29,103 @@ struct MExplorerApp: App {
                     .shortcut(.newFile, store: shortcuts)
             }
 
-            CommandMenu(L("Actions")) {
-                Button(L("Copy to Other Pane")) { model.copySelectionToOtherPane() }
-                    .shortcut(.copyToOther, store: shortcuts)
-                Button(L("Move to Other Pane")) { model.moveSelectionToOtherPane() }
-                    .shortcut(.moveToOther, store: shortcuts)
+            // Edit 메뉴의 기본 Cut/Copy/Paste/Delete/Select All은 응답자 체인용이라
+            // 패인 선택에 아무 동작도 하지 않는다. 통째로 우리 명령으로 갈아끼운다.
+            CommandGroup(replacing: .pasteboard) {
+                Button(L("Copy")) { model.copySelectionToPasteboard() }
+                    .shortcut(.copyItems, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Button(L("Copy Path")) { model.copySelectionPathToPasteboard() }
+                    .shortcut(.copyPath, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Button(L("Paste")) { model.pasteIntoActivePane() }
+                    .shortcut(.paste, store: shortcuts)
+                    .disabled(!model.canPaste)
                 Divider()
+                Button(L("Select All")) { model.selectAllInActivePane() }
+                    .shortcut(.selectAll, store: shortcuts)
+            }
+
+            CommandMenu(L("Actions")) {
+                Button(L("Open")) { model.openSelection() }
+                    .shortcut(.open, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Menu(L("Open With")) {
+                    ForEach(model.applicationsForSelection(), id: \.self) { appURL in
+                        Button(FileManager.default.displayName(atPath: appURL.path)) {
+                            model.open(urls: model.activePane.selectedURLs, with: appURL)
+                        }
+                    }
+                }
+                Button(L("Quick Look")) { model.quickLookSelection() }
+                    .shortcut(.quickLook, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Divider()
+                Button(L("Get Info")) { model.getInfoForSelection() }
+                    .shortcut(.getInfo, store: shortcuts)
+                    .disabled(!model.hasSingleSelection)
                 Button(L("Rename…")) { model.beginRename() }
                     .shortcut(.rename, store: shortcuts)
+                    .disabled(!model.hasSingleSelection)
                 Button(L("Batch Rename…")) { model.beginBatchRename() }
-                    .keyboardShortcut("r", modifiers: [.command, .option])
+                    .shortcut(.batchRename, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Divider()
+                Button(L("Duplicate")) { model.duplicateSelection() }
+                    .shortcut(.duplicate, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Button(L("Make Alias")) { model.makeAliasForSelection() }
+                    .shortcut(.makeAlias, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Button(L("Compress")) { model.compressSelection() }
+                    .shortcut(.compress, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Divider()
+                Button(L("Copy to Other Pane")) { model.copySelectionToOtherPane() }
+                    .shortcut(.copyToOther, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Button(L("Move to Other Pane")) { model.moveSelectionToOtherPane() }
+                    .shortcut(.moveToOther, store: shortcuts)
+                    .disabled(!model.hasSelection)
                 Button(L("Move to Trash")) { model.trashSelection() }
                     .shortcut(.trash, store: shortcuts)
+                    .disabled(!model.hasSelection)
+                Divider()
+                // Commands 안에서는 Menu에 건 .disabled가 먹지 않는다.
+                // 하위 항목에 직접 걸어야 선택이 없을 때 눌리지 않는다.
+                Menu(L("Tags")) {
+                    ForEach(model.tags) { tag in
+                        Toggle(isOn: Binding(
+                            get: { model.selectionTags.contains(tag.name) },
+                            set: { _ in model.toggleTagOnSelection(tag) }
+                        )) {
+                            Text(tag.name)
+                        }
+                        .disabled(!model.hasSelection)
+                    }
+                }
+                if let shared = model.activePane.selectedURLs.first, model.hasSingleSelection {
+                    ShareLink(item: shared) { Text(L("Share")) }
+                }
+                Divider()
+                Button(L("Open in Terminal")) { model.openSelectionInTerminal() }
+                    .shortcut(.openInTerminal, store: shortcuts)
+                Button(L("Open in Text Editor")) { model.openSelectionInTextEditor() }
+                    .shortcut(.openInTextEditor, store: shortcuts)
+                    .disabled(!model.hasSingleSelection)
+                Button(L("Reveal in Finder")) { model.revealSelectionInFinder() }
+                    .shortcut(.revealInFinder, store: shortcuts)
+                Button(L("Add to Favorites")) { model.addSelectionToFavorites() }
+                    .shortcut(.addToFavorites, store: shortcuts)
+                    .disabled(!model.canAddSelectionToFavorites)
                 Divider()
                 Button(L("Permissions…")) { model.showPermissionSetup = true }
             }
 
             CommandMenu(L("Go")) {
+                Button(L("Refresh")) { model.refreshActivePane() }
+                    .shortcut(.refresh, store: shortcuts)
+                Divider()
                 Button(L("Back")) { model.activePane.goBack() }
                     .shortcut(.back, store: shortcuts)
                 Button(L("Forward")) { model.activePane.goForward() }

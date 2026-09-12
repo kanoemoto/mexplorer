@@ -80,7 +80,7 @@ struct PaneView: View {
             }
             .onChange(of: pane.selection) { _, newValue in
                 if !newValue.isEmpty { model.activeSide = side }
-                model.quickLookSelectionChanged(in: side)
+                model.selectionChanged(in: side)
             }
             .onKeyPress(.return) {
                 guard settings.returnOpensFiles, !pane.selection.isEmpty else { return .ignored }

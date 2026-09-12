@@ -40,7 +40,9 @@ docs/superpowers/specs/    # 설계·계획 문서
 - `AppModel`(@Observable, @MainActor): 두 `PaneModel`, 활성 패인, 파일 작업, 전송 진행(`TransferProgress`), 사이드바 데이터, 워크스페이스, 검색, 드롭 확인 등 전 상태의 허브.
 - `PaneModel`: 패인 하나(경로·항목·선택·정렬·히스토리·가상목록). 설정 변경 시 `SettingsStore.onListingAffectingChange`로 재정렬/새로고침.
 - `SettingsStore`(@Observable 싱글턴): UserDefaults 백킹 모든 설정. **`loaded` 플래그로 init 중 didSet side-effect 차단**(과거 재귀 초기화 크래시 방지 — 반드시 유지).
-- `ShortcutStore`: 사용자 정의 단축키(메뉴에 즉시 반영). `GlobalHotKeyManager`(Carbon 전역 핫키), `MenuBarController`(상태 아이콘/Dock), `LoginItemService`(SMAppService), `ThumbnailCache`(QLThumbnail), `QuickLookManager`(훑어보기).
+- `ShortcutStore`: 사용자 정의 단축키 31개(`AppCommand`, 메뉴에 즉시 반영).
+  설정 > Shortcuts 탭은 `AppCommand.allCases`를 돌므로 **case만 추가하면 편집 UI에 자동 노출**된다.
+  기본값은 Finder가 정의한 조합을 따르고(⌘I/⌘D/⌃⌘A/⌘Y/⌥⌘C/⌃⌘T), 기본 미지정은 `key: ""`로 둔다. `GlobalHotKeyManager`(Carbon 전역 핫키), `MenuBarController`(상태 아이콘/Dock), `LoginItemService`(SMAppService), `ThumbnailCache`(QLThumbnail), `QuickLookManager`(훑어보기).
 - `L10n` + `L("key")`: 런타임 언어 전환(리소스 lproj 번들).
 
 ### UI 구조 (현재: 완전 네이티브 크롬)
@@ -107,6 +109,20 @@ docs/superpowers/specs/    # 설계·계획 문서
   키 입력은 앞선 창으로, 로그는 다른 프로세스로 가서 진단이 완전히 어긋난다(실제로 `sel=0` 오진을 유발했다).
   또 `swift run`은 번들이 아니라 UserDefaults 도메인이 `dev.jxpower.mexplorer`가 아닌 `MExplorer`다.
   AX로 검증할 때는 `System Events`의 `outline`/`AXStaticText` 값을 읽는 편이 스크린샷보다 정확하고 안전하다.
+- **Commands 안에서는 `Menu`에 건 `.disabled`가 먹지 않는다.** 하위 항목마다 걸어야 실제로 비활성된다
+  (메뉴바 Tags가 선택 없이도 눌리던 문제). AX로 `enabled` 속성을 읽으면 바로 확인된다.
+- **Commands 본문은 관찰 중인 상태가 바뀔 때마다 통째로 재평가된다.** 선택이 바뀔 때마다
+  LaunchServices 질의(`urlsForApplications`), 태그 xattr 읽기, 페이스트보드 조회가 전부 다시 돈다.
+  각각 확장자별 캐시 / `selectionTags` / `changeCount` 비교로 막아 뒀고, 캐시 필드는
+  `@ObservationIgnored`여야 한다(뷰 갱신 중 관찰 대상 쓰기 → 루프).
+  `selectionTags`는 선택 변화뿐 아니라 **`toggleTag` 직후에도** 갱신해야 체크 표시가 어긋나지 않는다.
+- **Edit 메뉴 기본 항목은 응답자 체인용이라 패인에 아무 동작도 하지 않는다.**
+  `CommandGroup(replacing: .pasteboard)`로 Cut/Copy/Paste/Delete/Select All을 통째로 갈아끼웠다.
+  `.pasteboard`에 *추가*하면 Select All이 두 개가 된다.
+- **합성 키 입력으로 메뉴 단축키를 검증하려 하지 말 것.** 이번에 ⌘I/⌘Y/⌘A가 osascript로는
+  발동하지 않아 버그로 의심했지만 실제 앱에서는 정상이었다(기존 ⇧⌘N은 같은 방식으로 발동해
+  더 헷갈렸다). 메뉴 *등록* 검증은 AX의 `AXMenuItemCmdChar`/`AXMenuItemCmdModifiers` 전수 확인으로,
+  키 *발동*은 사람이 직접 눌러 확인하는 편이 빠르다.
 - **Orca 자동화 한계**: 합성 드래그/키/버튼 클릭이 SwiftUI/AppKit에 잘 안 먹음. 실검증은 CGEvent 실제 드래그/`osascript keystroke`로. 앱이 **프론트일 때만** CGEvent가 전달됨. `open` 시마다 창 위치가 바뀌니 좌표는 매번 스크린샷에서 재측정.
 - **macOS 권한**: Downloads 등 보호 폴더는 셸 접근 불가 → Finder(osascript)로 우회. Orca Computer Use는 손쉬운 사용+화면 기록 권한 필요.
 
