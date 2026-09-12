@@ -18,7 +18,6 @@ struct PaneView: View {
         @Bindable var settings = settings
         VStack(spacing: 0) {
             PathBar(side: side)
-            statusBar
             Divider()
 
             if let errorText = pane.errorText {
@@ -124,42 +123,6 @@ struct PaneView: View {
         }
     }
 
-    /// 경로 바 아래 상태 줄: 선택 개수·크기 + 볼륨 여유 공간(패인 내부는 소수 1자리).
-    /// 경로 바와 같은 배경을 써서 머리글 한 덩어리로 보이게 한다.
-    @ViewBuilder
-    private var statusBar: some View {
-        let selected = pane.selectedItems
-        HStack(spacing: 6) {
-            if selected.isEmpty {
-                Text(L("%d items", pane.items.count))
-            } else {
-                let bytes = selected.compactMap { $0.isDirectory ? nil : $0.size }.reduce(0, +)
-                Text(L("%1$d of %2$d selected", selected.count, pane.items.count))
-                if bytes > 0 {
-                    Text("·").foregroundStyle(.tertiary)
-                    Text(ByteFormat.string(bytes, decimals: 1))
-                }
-            }
-            Spacer()
-            if let free = VolumeService.availableCapacity(at: pane.url) {
-                Text(L("%@ available", ByteFormat.string(free, decimals: 1)))
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .padding(.horizontal, 8)
-        .padding(.bottom, 4)
-        .background(alignment: .center) {
-            ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                if model.activeSide == side {
-                    Rectangle().fill(Color.accentColor.opacity(0.10))
-                }
-            }
-        }
-    }
 
     /// Finder식 컨텍스트 메뉴
     @ViewBuilder
