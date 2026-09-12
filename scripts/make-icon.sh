@@ -13,16 +13,26 @@ if [ ! -f "$SRC" ]; then
   exit 1
 fi
 
+# 합성 단계가 1024로 정규화하므로 원화는 "정사각이고 충분히 큰가"만 보면 된다
 W=$(sips -g pixelWidth "$SRC" | awk '/pixelWidth:/ {print $2}')
 H=$(sips -g pixelHeight "$SRC" | awk '/pixelHeight:/ {print $2}')
-if [ "$W" != "1024" ] || [ "$H" != "1024" ]; then
-  echo "경고: 1024x1024 권장 (현재 ${W}x${H}) — 그대로 축소해 진행한다" >&2
+if [ "$W" != "$H" ]; then
+  echo "경고: 원화가 정사각이 아니다 (${W}x${H}) — 가운데를 잘라 쓴다" >&2
+fi
+if [ "$W" -lt 1024 ]; then
+  echo "경고: 원화가 1024보다 작다 (${W}px) — 확대되어 흐려진다" >&2
 fi
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
+
+# 원화를 macOS 규격(824 스퀘어클 + 사방 100px 여백 + 그림자)으로 합성한다.
+# 원화 쪽에서 모양·여백을 맞출 필요가 없다.
+COMPOSED="$WORK/composed.png"
+swift scripts/compose-icon.swift "$SRC" "$COMPOSED"
+SRC="$COMPOSED"
 
 # iconutil이 요구하는 고정 파일명 10종
 while IFS=' ' read -r px name; do
