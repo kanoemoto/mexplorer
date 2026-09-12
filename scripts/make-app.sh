@@ -46,5 +46,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+# 아이콘 원본이 있으면 .icns로 변환해 넣는다 (없으면 아이콘 없이 그대로 진행)
+ICON_SRC=Assets/AppIcon.png
+if [ -f "$ICON_SRC" ]; then
+  ./scripts/make-icon.sh "$ICON_SRC" "$APP/Contents/Resources/AppIcon.icns" >/dev/null
+  /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$APP/Contents/Info.plist" >/dev/null
+  echo "아이콘 포함: AppIcon.icns"
+fi
+
 codesign --force --sign - "$APP" 2>/dev/null || true
 echo "생성 완료: $APP"

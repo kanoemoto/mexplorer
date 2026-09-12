@@ -11,7 +11,8 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 swift build                 # 개발 빌드
 swift test                  # 코어 로직 단위 테스트 (현재 47개, 전부 통과)
 swift run MExplorer         # 개발 실행
-./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들 생성(+ad-hoc 서명)
+./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들 생성(+ad-hoc 서명, 아이콘 포함)
+./scripts/make-icon.sh      # Assets/AppIcon.png(1024²) → .icns 만 따로 (규격은 Assets/README.md)
 open build/MExplorer.app    # 앱 실행
 ```
 
