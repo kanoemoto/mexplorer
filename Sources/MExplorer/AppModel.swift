@@ -149,6 +149,20 @@ final class AppModel {
         }
     }
 
+    /// 텍스트 편집 중이면 표준 편집 동작을 응답자 체인으로 넘긴다. 넘겼으면 true.
+    ///
+    /// SwiftUI TextField에 포커스가 있을 때 firstResponder는 필드 에디터
+    /// (`NSTextView` → `NSText` 하위)다. 이때 ⌘C/⌘V/⌘A는 패인이 아니라
+    /// 그 텍스트로 가야 한다.
+    ///
+    /// 포커스가 가는 즉시 필드 에디터가 firstResponder가 되므로 이 검사는 정확하다.
+    /// `NSText.didBeginEditingNotification`은 **첫 입력이 있어야** 오기 때문에
+    /// 메뉴 비활성 조건으로 쓸 수 없다(시트를 열자마자 붙여넣기가 막혔던 원인).
+    private func forwardToTextEditor(_ selector: Selector) -> Bool {
+        guard NSApp.keyWindow?.firstResponder is NSText else { return false }
+        return NSApp.sendAction(selector, to: nil, from: nil)
+    }
+
     /// 설정된 형식으로 경로를 클립보드에 복사
     func copyPathToPasteboard(urls: [URL]) {
         guard !urls.isEmpty else { return }
@@ -579,6 +593,7 @@ final class AppModel {
     }
 
     func pasteIntoActivePane() {
+        guard !forwardToTextEditor(#selector(NSText.paste(_:))) else { return }
         guard activePane.virtualTitle == nil else { return }
         guard let objects = NSPasteboard.general.readObjects(
             forClasses: [NSURL.self],
@@ -681,13 +696,17 @@ final class AppModel {
     func duplicateSelection() { duplicate(urls: activePane.selectedURLs) }
     func makeAliasForSelection() { makeAlias(urls: activePane.selectedURLs) }
     func compressSelection() { compress(urls: activePane.selectedURLs) }
-    func copySelectionToPasteboard() { copyToPasteboard(urls: activePane.selectedURLs) }
+    func copySelectionToPasteboard() {
+        guard !forwardToTextEditor(#selector(NSText.copy(_:))) else { return }
+        copyToPasteboard(urls: activePane.selectedURLs)
+    }
     func copySelectionPathToPasteboard() { copyPathToPasteboard(urls: activePane.selectedURLs) }
     func toggleTagOnSelection(_ tag: TagInfo) {
         toggleTag(tag, urls: Set(activePane.selectedURLs))
     }
 
     func selectAllInActivePane() {
+        guard !forwardToTextEditor(#selector(NSText.selectAll(_:))) else { return }
         activePane.selectAll()
         selectionChanged(in: activeSide)
     }

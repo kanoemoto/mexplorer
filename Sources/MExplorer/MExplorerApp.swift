@@ -32,16 +32,17 @@ struct MExplorerApp: App {
             // Edit 메뉴의 기본 Cut/Copy/Paste/Delete/Select All은 응답자 체인용이라
             // 패인 선택에 아무 동작도 하지 않는다. 통째로 우리 명령으로 갈아끼운다.
             CommandGroup(replacing: .pasteboard) {
+                // 복사/붙여넣기는 비활성 조건을 두지 않는다. 텍스트 편집 중인지는
+                // 관찰할 수 없어(위 forwardToTextEditor 주석 참고) 비활성으로 막으면
+                // 텍스트 필드에서 단축키가 통째로 죽는다. 대상이 없으면 조용히 아무 일도 안 한다.
                 Button(L("Copy")) { model.copySelectionToPasteboard() }
                     .shortcut(.copyItems, store: shortcuts)
-                    .disabled(!model.hasSelection)
                 Button(L("Copy Path")) { model.copySelectionPathToPasteboard() }
                     .shortcut(.copyPath, store: shortcuts)
                     .disabled(!model.hasSelection)
                 Button(L("Paste")) { model.pasteIntoActivePane() }
                     .shortcut(.paste, store: shortcuts)
-                    .disabled(!model.canPaste)
-                Divider()
+                                    Divider()
                 Button(L("Select All")) { model.selectAllInActivePane() }
                     .shortcut(.selectAll, store: shortcuts)
             }
