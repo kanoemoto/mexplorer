@@ -16,7 +16,7 @@ struct PathBar: View {
     var body: some View {
         HStack(spacing: 6) {
             Button {
-                model.activeSide = side
+                model.activate(side)
                 pane.navigate(to: FileManager.default.homeDirectoryForCurrentUser)
             } label: {
                 Image(systemName: "house")
@@ -65,7 +65,7 @@ struct PathBar: View {
                     HStack(spacing: 2) {
                         ForEach(breadcrumbs(), id: \.self) { crumb in
                             Button {
-                                model.activeSide = side
+                                model.activate(side)
                                 pane.navigate(to: crumb)
                             } label: {
                                 Text(label(for: crumb))

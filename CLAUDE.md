@@ -8,7 +8,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6 / SwiftU
 
 ```bash
 swift build                                   # 개발 빌드
-swift test                                    # 코어 단위 테스트 (현재 82개)
+swift test                                    # 코어 단위 테스트 (현재 92개)
 swift test --filter FileCopierTests           # 클래스 하나만
 swift test --filter FileCopierTests/testCopiesFileContents   # 테스트 하나만
 swift run MExplorer                           # 개발 실행
