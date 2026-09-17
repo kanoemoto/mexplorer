@@ -201,6 +201,15 @@ docs/superpowers/specs/    # 설계·계획 문서
   단, `becomeFirstResponder` 억제는 **이 뷰 안을 누른 왼쪽 버튼 누름일 때만** 한다
   (`isBecomingFirstResponderByClick`) — 헤더·스크롤러 클릭이나 Tab은 `mouseDown`이 오지 않아
   `clickFinished`가 없으므로, 거기서 미루면 패인이 영영 활성화되지 않는다.
+- **화면이 잠겨 있으면 GUI 검증을 아예 할 수 없고, 증상이 앱 크래시처럼 보인다.**
+  프로세스는 살아 있는데 `System Events`의 `count of windows`가 **0**이고,
+  `screencapture -R`은 `could not create image from rect`로 실패하며, stderr는 비어 있다.
+  크래시 리포트를 뒤지기 전에 **먼저 잠금 상태를 확인할 것**:
+  `ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked` → `<true/>`면 잠긴 것이다.
+  (합성 클릭·키는 잠금 화면으로 가고 AX 트리도 안 보인다. 사람이 풀어 주는 수밖에 없다.)
+- **클릭 지연을 잴 때는 `latency.swift`를 쓸 것**(`scripts/gui-check/`). 행 좌표를 `AXChildren`
+  전체 열거가 아니라 범위 조회로 앞 12개만 읽고, 첫 행 이름이 기대 접두사가 아니면 클릭하지
+  않고 멈춘다. 10,000행에서 children을 통째로 열거하면 측정 전에 수십 초를 버린다.
 - **`verify-list.sh`를 앱 빌드·실행 직후 연달아 돌리지 말 것.** 고정 `sleep`으로 짜여 있어
   머신이 바쁘면 3)~5)가 한 단계씩 늦게 찍힌다(이름 변경 결과가 다음 단계의 `ls`에 나타난다).
   사이에 몇 초 쉬고 돌리면 재현되지 않는다(4회 중 1회 어긋남).

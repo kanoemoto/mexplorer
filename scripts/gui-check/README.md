@@ -7,6 +7,12 @@
   이름 변경 명령은 Actions ▸ Rename에 있다(File 메뉴 아님) — Return/재클릭으로도 들어간다.
 - `click.swift` — CGEvent 클릭. System Events의 `click at`은 이 앱에 닿지 않지만 이건 닿는다.
 - `status.swift` — AX로 패인 상태·행 좌표.
+- `latency.swift` — 클릭 → 선택 반영까지의 시간(ms). 큰 폴더(10,000개) 검증용.
+  `swiftc -O -o bin/latency latency.swift` 로 만들고 `bin/latency <기대 접두사> 0 2 4 6 8 10`.
+  **첫 행 이름이 기대 접두사로 시작하지 않으면 클릭하지 않고 중단한다** — `status.swift`에는
+  없는 안전장치다(실수로 실제 폴더에 입력을 보내지 않게). 행 좌표는 `AXChildren` 전체가 아니라
+  범위 조회(`AXUIElementCopyAttributeValues`)로 앞 12개만 읽는다 — 10,000행을 열거하면
+  그 자체로 수십 초가 걸린다.
 - `holdshot.sh` — 마우스를 누른 채 캡처해 선택이 즉시인지 뗄 때인지 판정.
   **판정을 믿어도 된다.** 예전 README가 "도구 한계"로 적어 둔 `뗄 때만`은 실제 제품 결함이었다
   (드래그 소스를 구현한 NSTableView가 선택 변경을 mouseUp까지 미룬다 — `HANDOFF.md` 4장,

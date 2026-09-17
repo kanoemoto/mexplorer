@@ -43,6 +43,11 @@ final class DropTargetTests: XCTestCase {
                                          destination: url("/a/b")))
     }
 
+    /// 루트는 접두사 비교에서 슬래시가 겹친다("/" + "/") — 그래도 안쪽으로 판정해야 한다
+    func testRejectsDestinationInsideRoot() {
+        XCTAssertFalse(DropTarget.isValid(sources: [url("/")], destination: url("/a")))
+    }
+
     /// 끌어온 것이 없으면 유효하지 않다
     func testRejectsEmptySources() {
         XCTAssertFalse(DropTarget.isValid(sources: [], destination: url("/a/b")))

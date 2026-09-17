@@ -20,8 +20,10 @@ public enum DropTarget {
         // 자기 자신 위, 또는 자기 하위 폴더 안쪽
         for path in paths {
             if path == target { return false }
-            // 접두사 비교에 "/"를 붙여 형제 이름(/a/b 와 /a/bc)이 걸리지 않게 한다
-            if target.hasPrefix(path + "/") { return false }
+            // 접두사 비교에 "/"를 붙여 형제 이름(/a/b 와 /a/bc)이 걸리지 않게 한다.
+            // 루트는 이미 "/"로 끝나므로 덧붙이지 않는다.
+            let prefix = path == "/" ? "/" : path + "/"
+            if target.hasPrefix(prefix) { return false }
         }
         // 전부 이미 그 폴더에 있으면 할 일이 없다
         if paths.allSatisfy({ parent(of: $0) == target }) { return false }
