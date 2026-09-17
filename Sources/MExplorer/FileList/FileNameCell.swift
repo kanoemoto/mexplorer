@@ -27,9 +27,11 @@ final class FileNameCell: NSTableCellView {
         addSubview(icon)
         addSubview(label)
         badge.translatesAutoresizingMaskIntoConstraints = false
+        // 썸네일 위에서도 보이도록 검정 화살표 + 흰 원 팔레트(예전 SwiftUI 배지와 같다).
+        let badgeConfig = NSImage.SymbolConfiguration(pointSize: 8, weight: .bold)
+            .applying(.init(paletteColors: [.black, .white]))
         badge.image = NSImage(systemSymbolName: "arrow.up.forward.circle.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
-        badge.contentTintColor = .white
+            .withSymbolConfiguration(badgeConfig)
         badge.isHidden = true
         addSubview(badge)
         imageView = icon
