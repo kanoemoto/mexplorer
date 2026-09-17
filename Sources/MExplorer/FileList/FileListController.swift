@@ -28,12 +28,20 @@ final class FileListController: NSObject {
     private var reloadDeferred = false
     /// 첫 `apply`가 끝났는가. 그 전의 델리게이트 콜백은 뷰 구성 중(autosave 복원 등)에 온 것이다.
     private var hasApplied = false
+    /// 다른 패인의 열 표시 토글을 받는 관찰자. deinit에서 해제한다.
+    private var columnVisibilityObserver: NSObjectProtocol?
 
     private var pane: PaneModel { model.pane(for: side) }
 
     init(model: AppModel, side: PaneSide) {
         self.model = model
         self.side = side
+    }
+
+    deinit {
+        if let columnVisibilityObserver {
+            NotificationCenter.default.removeObserver(columnVisibilityObserver)
+        }
     }
 
     // MARK: - 구성
@@ -82,6 +90,23 @@ final class FileListController: NSObject {
         let headerMenu = NSMenu()
         headerMenu.delegate = self
         view.headerView?.menu = headerMenu
+
+        // 두 패인이 같은 autosave 이름("pane.columns")을 쓴다 — 한쪽에서 숨긴 열이
+        // 다른 쪽의 저장(리사이즈 등)에 되돌아오지 않도록, 표시 변경을 이 패인에도 즉시 반영한다.
+        columnVisibilityObserver = NotificationCenter.default.addObserver(
+            forName: .fileListColumnVisibilityDidChange, object: nil, queue: .main
+        ) { [weak self] notification in
+            MainActor.assumeIsolated {
+                guard let self, let view = self.outlineView,
+                      let identifier = notification.userInfo?["identifier"] as? String,
+                      let hidden = notification.userInfo?["hidden"] as? Bool else { return }
+                let tableColumn = view.tableColumns.first {
+                    $0.identifier == NSUserInterfaceItemIdentifier(identifier)
+                }
+                guard let tableColumn, tableColumn.isHidden != hidden else { return }
+                tableColumn.isHidden = hidden   // 이 대입이 이 패인의 autosave도 갱신한다
+            }
+        }
     }
 
     // MARK: - 모델 → 뷰
@@ -428,8 +453,19 @@ extension FileListController: NSMenuDelegate {
         for tableColumn in outlineView.tableColumns {
             guard let column = PaneColumn(identifier: tableColumn.identifier.rawValue), column != .name else { continue }
             menu.addItem(ActionMenuItem(L(column.titleKey), state: tableColumn.isHidden ? .off : .on) {
-                tableColumn.isHidden.toggle()   // autosave가 저장한다
+                tableColumn.isHidden.toggle()   // 이 패인의 autosave는 여기서 저장된다
+                // 두 패인이 같은 autosave 이름을 쓰므로 한쪽만 바꾸면 나중에 저장하는
+                // 쪽이 이겨 되돌아간다 — 다른 패인에도 즉시 알려서 같은 상태를 저장하게 한다.
+                NotificationCenter.default.post(
+                    name: .fileListColumnVisibilityDidChange,
+                    object: nil,
+                    userInfo: ["identifier": tableColumn.identifier.rawValue, "hidden": tableColumn.isHidden]
+                )
             })
         }
     }
+}
+
+extension Notification.Name {
+    static let fileListColumnVisibilityDidChange = Notification.Name("FileListColumnVisibilityDidChange")
 }
