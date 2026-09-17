@@ -22,6 +22,10 @@ final class FileListController: NSObject {
     private var pendingEdit: Task<Void, Never>?
     /// Escape로 취소하는 중. abortEditing이 종료 알림을 보내더라도 확정하지 않게.
     private var isCancellingEdit = false
+    /// 셀 편집이 열려 있는가.
+    private var isEditing = false
+    /// 편집 중이라 미뤄 둔 목록 재로드가 있는가.
+    private var reloadDeferred = false
     /// 첫 `apply`가 끝났는가. 그 전의 델리게이트 콜백은 뷰 구성 중(autosave 복원 등)에 온 것이다.
     private var hasApplied = false
 
@@ -72,6 +76,13 @@ final class FileListController: NSObject {
 
     func apply(items: [FileItem], selection: Set<URL>, sortOrder: [KeyPathComparator<FileItem>]) {
         guard let outlineView else { return }
+        // 편집 중 reloadData는 필드 에디터를 닫아 반쯤 입력한 이름을 확정해 버린다
+        // (DirectoryWatcher·작업 후 새로고침이 이 경로를 탄다). Finder처럼 편집이
+        // 끝난 뒤에 한꺼번에 반영한다.
+        if isEditing, items != lastItems {
+            reloadDeferred = true
+            return
+        }
         isSyncing = true
         defer { isSyncing = false }
 
@@ -181,6 +192,7 @@ final class FileListController: NSObject {
         else { return }
         outlineView.scrollRowToVisible(row)
         cell.setEditing(true, delegate: self)
+        isEditing = true
         outlineView.editColumn(nameColumnIndex, row: row, with: nil, select: true)
         // Finder처럼 확장자를 뺀 이름만 선택한다. 폴더는 전체.
         // 필드 에디터는 아웃라인 뷰가 아니라 셀의 텍스트 필드가 쥔다 —
@@ -197,6 +209,13 @@ final class FileListController: NSObject {
     /// 떨어져 방향키·Return이 죽는다.
     private func finishEditing(cell: FileNameCell) {
         cell.setEditing(false, delegate: nil)
+        isEditing = false
+        if reloadDeferred {
+            reloadDeferred = false
+            apply(items: pane.items, selection: pane.selection, sortOrder: pane.sortOrder)
+        }
+        // 포커스 되돌리기는 맨 마지막에. 미뤄 둔 reloadData가 행 뷰를 새로 만들면서
+        // first responder를 창으로 떨어뜨려 방향키가 통째로 죽는다(실측).
         if let outlineView { outlineView.window?.makeFirstResponder(outlineView) }
     }
 
@@ -331,19 +350,20 @@ extension FileListController: NSTextFieldDelegate {
     }
 
     func controlTextDidEndEditing(_ notification: Notification) {
-        guard !isCancellingEdit,
-              let field = notification.object as? NSTextField,
+        guard !isCancellingEdit else { return }
+        // 셀을 찾지 못하더라도 편집은 끝난 것이다. 플래그가 남으면 재로드가 영영 보류된다.
+        isEditing = false
+        guard let field = notification.object as? NSTextField,
               let (cell, node) = cellAndNode(for: field) else { return }
         let newName = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let url = node.item.url
+        // 목록이 보여 줄 진실은 아직 예전 이름이다. 성공하면 새로고침이 새 이름으로 바꾸고,
+        // 실패하면 이 값이 그대로 남는다 — 입력하던 글자가 행에 눌러붙지 않게(실측).
+        // 미뤄 둔 재로드가 셀을 다른 행에 재사용하기 전이어야 하므로 finishEditing보다 먼저.
+        field.stringValue = url.lastPathComponent
         finishEditing(cell: cell)
-        guard !newName.isEmpty, newName != url.lastPathComponent else {
-            field.stringValue = url.lastPathComponent
-            return
-        }
+        guard !newName.isEmpty, newName != url.lastPathComponent else { return }
+        // 선택 잇기는 AppModel.rename의 성공 경로가 한다(실패하면 원래 URL에 남는다).
         model.rename(url, to: newName)
-        // 바뀐 이름으로 선택을 잇는다. 새로고침은 selection을 건드리지 않아 예전 URL이
-        // 남으면 선택이 통째로 사라진다.
-        pane.selection = [url.deletingLastPathComponent().appendingPathComponent(newName)]
     }
 }

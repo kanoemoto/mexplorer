@@ -532,8 +532,14 @@ final class AppModel {
     }
 
     func rename(_ url: URL, to newName: String) {
+        let newURL = url.deletingLastPathComponent().appendingPathComponent(newName)
         runOperation {
             try FileOperations.rename(url, to: newName)
+        } onSuccess: {
+            // 성공했을 때만 바뀐 이름으로 선택을 잇는다 — 실패하면 원래 URL에 남는다(스펙 §6).
+            for pane in [self.leftPane, self.rightPane] where pane.selection.contains(url) {
+                pane.selection = [newURL]
+            }
         }
     }
 
@@ -783,7 +789,9 @@ final class AppModel {
         refreshSelectionTags()
     }
 
-    private func runOperation(_ work: @escaping () throws -> Void) {
+    /// `onSuccess`는 패인을 새로고침한 **뒤**, 실패하지 않았을 때만 부른다.
+    private func runOperation(_ work: @escaping () throws -> Void,
+                              onSuccess: (@MainActor () -> Void)? = nil) {
         isBusy = true
         Task.detached(priority: .userInitiated) {
             let failure: String?
@@ -802,6 +810,7 @@ final class AppModel {
                 }
                 self.leftPane.refresh()
                 self.rightPane.refresh()
+                if failure == nil { onSuccess?() }
             }
         }
     }

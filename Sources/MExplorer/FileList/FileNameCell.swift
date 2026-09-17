@@ -40,6 +40,7 @@ final class FileNameCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("코드로만 만든다") }
 
     func configure(item: FileItem, settings: SettingsStore) {
+        setEditing(false, delegate: nil)   // 재사용된 셀이 편집 가능 상태로 남지 않게
         representedURL = item.url
         textField?.stringValue = item.name
         imageView?.image = PaneView.icon(for: item.url)
