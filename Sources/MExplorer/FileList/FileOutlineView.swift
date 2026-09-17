@@ -1,0 +1,33 @@
+import AppKit
+
+/// 마우스·키·메뉴를 직접 받는 아웃라인 뷰.
+///
+/// NSTableView는 mouseDown 안에서 자체 추적 루프를 돌리고 mouseUp까지 다 처리한 뒤에야
+/// 돌아온다. 그래서 `super.mouseDown`이 **돌아온 시점**이 곧 "클릭이 끝난 시점"이다.
+/// 활성 패인 전환처럼 뷰를 다시 그리게 하는 일은 반드시 그 뒤에 한다 — 그 전에 하면
+/// 이번 클릭이 통째로 사라진다(SwiftUI 시도에서 실측).
+final class FileOutlineView: NSOutlineView {
+    /// (누른 행이 이미 단독 선택이었는가, 이벤트). super.mouseDown 완료 후 호출.
+    var onClickFinished: ((Bool, NSEvent) -> Void)?
+    /// Tab 등으로 키보드 포커스를 받았을 때
+    var onActivate: (() -> Void)?
+    /// 이번 mouseDown 동안 드래그 세션이 시작됐는가. 컨트롤러가 세운다.
+    var dragDidBegin = false
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onActivate?() }
+        return accepted
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let row = row(at: point)
+        let wasSoleSelection = row >= 0 && selectedRowIndexes == IndexSet(integer: row)
+        dragDidBegin = false
+        super.mouseDown(with: event)   // 추적 루프. mouseUp(또는 드롭)까지 여기서 끝난다.
+        onClickFinished?(wasSoleSelection, event)
+    }
+}
