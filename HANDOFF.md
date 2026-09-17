@@ -137,6 +137,17 @@ docs/superpowers/specs/    # 설계·계획 문서
   더 헷갈렸다). 메뉴 *등록* 검증은 AX의 `AXMenuItemCmdChar`/`AXMenuItemCmdModifiers` 전수 확인으로,
   키 *발동*은 사람이 직접 눌러 확인하는 편이 빠르다.
 - **Orca 자동화 한계**: 합성 드래그/키/버튼 클릭이 SwiftUI/AppKit에 잘 안 먹음. 실검증은 CGEvent 실제 드래그/`osascript keystroke`로. 앱이 **프론트일 때만** CGEvent가 전달됨. `open` 시마다 창 위치가 바뀌니 좌표는 매번 스크린샷에서 재측정.
+- **NSTableView autosave는 열을 다 만든 *뒤에* 켜야 한다.** `autosaveName`/`autosaveTableColumns`를
+  `addTableColumn` 전에 설정하면 AppKit이 빈 열 구성을 붙잡아, 사용자가 폭·순서를 바꿔도
+  **조용히 저장되지 않는다.** 증상이 특이하다 — 키(`NSTableView Columns v3 <name>`)는 멀쩡히
+  생기는데 안에 든 값이 항상 코드가 준 초기 폭 그대로다. `FileListView.makeNSView`는
+  `attach(to:)`(열 생성) 다음에 autosave를 켠다. 검증은 눈대중 말고
+  `defaults export dev.jxpower.mexplorer -` → `plistlib`로 폭을 직접 읽는다.
+- **두 패인이 같은 autosave 이름(`pane.columns`)을 쓴다.** 열 폭·순서·표시는 의도대로 둘 다 같이
+  복원되지만, **정렬 순서는 한쪽(좌패인)에만 복원된다**(실측, 재현됨). autosave 복원이
+  `sortDescriptorsDidChange`를 `isSyncing == false`로 발동시켜 그 패인의 `PaneModel.sortOrder`를
+  덮어쓰는데, 같은 이름의 두 번째 테이블에는 그 일이 일어나지 않는다. 정렬을 패인별로 기억하게
+  하려면 autosave가 아니라 `SettingsStore`에 따로 저장해야 한다.
 - **macOS 권한**: Downloads 등 보호 폴더는 셸 접근 불가 → Finder(osascript)로 우회. Orca Computer Use는 손쉬운 사용+화면 기록 권한 필요.
 
 ---
