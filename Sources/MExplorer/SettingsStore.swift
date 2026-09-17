@@ -198,15 +198,6 @@ final class SettingsStore {
     var previewWidth: Double { didSet { defaults.set(previewWidth, forKey: "layout.previewWidth") } }
     var centerFraction: Double { didSet { defaults.set(centerFraction, forKey: "layout.centerFraction") } }
 
-    // 컬럼 표시/순서 커스터마이즈 (헤더 우클릭)
-    var columnCustomization = TableColumnCustomization<FileItem>() {
-        didSet {
-            if loaded, let data = try? JSONEncoder().encode(columnCustomization) {
-                defaults.set(data, forKey: "columnCustomization")
-            }
-        }
-    }
-
     // Advanced
     /// 외부 앱 지정. 빈 문자열이면 시스템 기본(Terminal.app / TextEdit.app)을 쓴다.
     var terminalAppPath: String { didSet { defaults.set(terminalAppPath, forKey: "app.terminal") } }
@@ -292,10 +283,6 @@ final class SettingsStore {
         sidebarWidth = d.object(forKey: "layout.sidebarWidth") as? Double ?? 200
         previewWidth = d.object(forKey: "layout.previewWidth") as? Double ?? 300
         centerFraction = d.object(forKey: "layout.centerFraction") as? Double ?? 0.5
-        if let data = d.data(forKey: "columnCustomization"),
-           let decoded = try? JSONDecoder().decode(TableColumnCustomization<FileItem>.self, from: data) {
-            columnCustomization = decoded
-        }
         globalHotKeyEnabled = b("globalHotKeyEnabled", false)
         if let data = d.data(forKey: "globalHotKey") {
             globalHotKey = try? JSONDecoder().decode(HotKeyBinding.self, from: data)

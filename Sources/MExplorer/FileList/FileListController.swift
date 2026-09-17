@@ -78,6 +78,10 @@ final class FileListController: NSObject {
             view.addTableColumn(tableColumn)
         }
         view.outlineTableColumn = view.tableColumns[nameColumnIndex]
+
+        let headerMenu = NSMenu()
+        headerMenu.delegate = self
+        view.headerView?.menu = headerMenu
     }
 
     // MARK: - 모델 → 뷰
@@ -412,5 +416,20 @@ extension FileListController: NSTextFieldDelegate {
         guard !newName.isEmpty, newName != url.lastPathComponent else { return }
         // 선택 잇기는 AppModel.rename의 성공 경로가 한다(실패하면 원래 URL에 남는다).
         model.rename(url, to: newName)
+    }
+}
+
+// MARK: - NSMenuDelegate (헤더 우클릭: 열 표시/숨김)
+
+extension FileListController: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let outlineView else { return }
+        menu.removeAllItems()
+        for tableColumn in outlineView.tableColumns {
+            guard let column = PaneColumn(identifier: tableColumn.identifier.rawValue), column != .name else { continue }
+            menu.addItem(ActionMenuItem(L(column.titleKey), state: tableColumn.isHidden ? .off : .on) {
+                tableColumn.isHidden.toggle()   // autosave가 저장한다
+            })
+        }
     }
 }
