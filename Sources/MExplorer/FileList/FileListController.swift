@@ -28,6 +28,8 @@ final class FileListController: NSObject {
     private var reloadDeferred = false
     /// 첫 `apply`가 끝났는가. 그 전의 델리게이트 콜백은 뷰 구성 중(autosave 복원 등)에 온 것이다.
     private var hasApplied = false
+    /// 클릭 처리 중이라 미뤄 둔 선택 후속 처리(활성 패인 전환·훑어보기·태그)가 있는가.
+    private var deferredSelectionNotice = false
     /// 다른 패인의 열 표시 토글을 받는 관찰자. deinit에서 해제한다.
     private var columnVisibilityObserver: NSObjectProtocol?
 
@@ -271,6 +273,10 @@ final class FileListController: NSObject {
     /// 더블클릭과 구분하려고 잠깐 기다린다 — 두 번째 mouseDown과 doubleAction이 취소한다.
     private func clickFinished(wasSoleSelection: Bool, event: NSEvent) {
         model.activate(side)
+        if deferredSelectionNotice {
+            deferredSelectionNotice = false
+            model.selectionChanged(in: side)
+        }
         pendingEdit?.cancel()
         guard wasSoleSelection, event.clickCount == 1,
               event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
@@ -406,6 +412,12 @@ extension FileListController: NSOutlineViewDelegate {
         guard !isSyncing else { return }
         let urls = selectedURLs()
         if pane.selection != urls { pane.selection = urls }
+        // 클릭 처리 중이면 모델의 후속 처리는 `clickFinished`로 미룬다. 추적 루프 안에서
+        // `activeSide`를 바꾸면 상위 SwiftUI 재렌더가 하이라이트 커밋을 mouseUp까지 밀어낸다.
+        if outlineView?.isHandlingClick == true {
+            deferredSelectionNotice = true
+            return
+        }
         model.activate(side)
         model.selectionChanged(in: side)
     }

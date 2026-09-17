@@ -178,18 +178,29 @@ docs/superpowers/specs/    # 설계·계획 문서
   전혀 고쳐지지 않는다(실측 0/6). 해결: `FileOutlineView.mouseDown`이 `super` 호출 **전에**
   수식키 없는 단순 누름이면 눌린 행을 `selectRowIndexes`로 먼저 선택한다(0/6 → 6/6).
   이미 선택된 행은 건드리지 않는다 — 다중 선택을 끌기 시작하는 누름이 선택을 무너뜨린다.
-  뷰 자기 선택만 바꾸는 것이라 아래 "상위 뷰 재렌더는 `super.mouseDown` 뒤에" 규칙과 충돌하지 않는다.
+  뷰 자기 선택만 바꾸는 것이라 위 "상위 뷰 재렌더는 `super.mouseDown` 뒤에" 규칙과 충돌하지 않는다.
 - **`holdshot.sh`(hold-capture)의 판정은 믿어도 된다.** 앞선 세션이 "도구 한계"로 적어 둔
   `뗄 때만`은 **실제 제품 결함이었다**(바로 위 항목). hold 중 `status.swift`의 AX 상태를 물어
   "이미 선택이 바뀌었다"고 본 것이 오독이었다 — 상태 문자열이 직전 클릭의 값으로 남아 있어서다.
   실제로는 mouseDown 안에서 `outlineViewSelectionDidChange`가 **한 번도 불리지 않고** mouseUp
   시점에 불렸다(로그 타임스탬프로 확인: 1.5초 홀드 → +1.562초에 콜백). 판정의 기준은 화면 캡처이고,
   AX는 보조로만 쓴다. 구조·타이밍을 확인할 때는 파일에 타임스탬프를 찍는 임시 로그가 가장 확실하다.
-- **비활성 패인의 *첫* 클릭은 아직 하이라이트가 뗄 때 그려진다(실측 0/4).** 선택 자체는 즉시
-  바뀐다(로그: mouseDown 안에서 `selectionDidChange side=right sel=[0]`) — 화면만 늦다.
-  `becomeFirstResponder`의 `model.activate`를 `clickFinished`로 미뤄도(0/4), 추적 루프 안에서만
-  억제해도(1/4) 달라지지 않았다. first responder 전환에 딸린 상위 재렌더가 원인으로 보이지만
-  아직 못 좁혔다. 활성 패인 안의 클릭은 6/6 즉시다.
+- **`becomeFirstResponder`에서 활성 패인을 바꾸지 말 것 — AppKit이 `mouseDown`보다 먼저 부른다.**
+  위의 "상위 뷰 재렌더는 `super.mouseDown` 뒤에" 규칙을 지켰다고 생각해도, 클릭으로 키보드
+  포커스가 넘어오는 경로는 `becomeFirstResponder` → `onActivate` → `activeSide` 변경이
+  **우리 `mouseDown`보다 앞서** 일어난다. 그러면 상위 SwiftUI 갱신이 걸려 있는 상태로 추적 루프에
+  들어가고, 사전 선택으로 하이라이트를 그려 놔도 커밋이 mouseUp까지 밀린다 —
+  비활성 패인 첫 클릭이 좌우 번갈아 **0/6**이었다. 여기서 헷갈리기 쉬운 것:
+  `outlineViewSelectionDidChange`에서만 억제해도(0/6), `becomeFirstResponder`에서만 억제해도(0/4)
+  낫지 않는다 — **둘 다** 막아야 6/6이 된다(남은 한쪽이 여전히 `activeSide`를 뒤집는다).
+  화면 플러시로는 안 된다(사전 선택 직후 `displayIfNeeded`+`window.displayIfNeeded` 0/6,
+  `CATransaction.flush()`까지 더해도 0/6). 지금 코드는 `FileOutlineView.isHandlingClick`
+  플래그로 `mouseDown` 처리 중의 선택 변경을 표시하고, `activeSide` 전환과
+  `model.selectionChanged`를 `clickFinished`(= `super.mouseDown` 복귀 후)로 미룬다.
+  `pane.selection` 대입은 미루지 않는다 — `clickFinished`가 재클릭 이름 변경을 판정할 때 바로 읽는다.
+  단, `becomeFirstResponder` 억제는 **이 뷰 안을 누른 왼쪽 버튼 누름일 때만** 한다
+  (`isBecomingFirstResponderByClick`) — 헤더·스크롤러 클릭이나 Tab은 `mouseDown`이 오지 않아
+  `clickFinished`가 없으므로, 거기서 미루면 패인이 영영 활성화되지 않는다.
 - **`verify-list.sh`를 앱 빌드·실행 직후 연달아 돌리지 말 것.** 고정 `sleep`으로 짜여 있어
   머신이 바쁘면 3)~5)가 한 단계씩 늦게 찍힌다(이름 변경 결과가 다음 단계의 `ls`에 나타난다).
   사이에 몇 초 쉬고 돌리면 재현되지 않는다(4회 중 1회 어긋남).

@@ -13,6 +13,9 @@ final class FileOutlineView: NSOutlineView {
     var onActivate: (() -> Void)?
     /// 이번 mouseDown 동안 드래그 세션이 시작됐는가. 컨트롤러가 세운다.
     var dragDidBegin = false
+    /// mouseDown 처리 중인가. 이 동안의 선택 변경은 컨트롤러가 모델 후속 처리를
+    /// (활성 패인 전환 포함) `clickFinished`까지 미루는 데 쓴다.
+    private(set) var isHandlingClick = false
 
     /// 키 처리. true를 돌려주면 여기서 끝, 아니면 NSOutlineView 기본(↑↓·타입 셀렉트 등).
     var onKey: ((NSEvent) -> Bool)?
@@ -40,10 +43,23 @@ final class FileOutlineView: NSOutlineView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// 클릭으로 키보드 포커스를 받는 경우에는 여기서 활성 패인을 바꾸지 않는다.
+    /// AppKit이 이걸 `mouseDown`보다 **먼저** 부르기 때문에, 그 자리에서 `activeSide`를
+    /// 바꾸면 두 패인을 담은 상위 SwiftUI가 다시 그려지고 그 갱신이 추적 루프가 끝날
+    /// 때까지 밀려 하이라이트도 뗄 때 그려진다(실측: 좌우 번갈아 0/6 → 억제하면 6/6).
+    /// 클릭 경로의 활성화는 `super.mouseDown`이 돌아온 뒤 `clickFinished`가 한다.
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        if accepted { onActivate?() }
+        if accepted, !isBecomingFirstResponderByClick { onActivate?() }
         return accepted
+    }
+
+    /// 지금 처리 중인 이벤트가 이 뷰 안을 누른 왼쪽 버튼 누름인가.
+    /// (헤더·스크롤러 클릭은 `mouseDown`이 오지 않으므로 여기서 활성화해야 한다)
+    private var isBecomingFirstResponderByClick: Bool {
+        guard let event = NSApp.currentEvent, event.type == .leftMouseDown,
+              let window, event.window === window else { return false }
+        return bounds.contains(convert(event.locationInWindow, from: nil))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -51,6 +67,8 @@ final class FileOutlineView: NSOutlineView {
         let row = row(at: point)
         let wasSoleSelection = row >= 0 && selectedRowIndexes == IndexSet(integer: row)
         dragDidBegin = false
+        isHandlingClick = true
+        defer { isHandlingClick = false }
         // 데이터소스가 `outlineView(_:pasteboardWriterForItem:)`를 구현하고 있으면 NSTableView는
         // 이 누름이 드래그의 시작인지 지켜보려고 **선택 변경을 통째로 mouseUp까지 미룬다** —
         // 하이라이트도 뗄 때서야 그려져 "누르는 즉시 선택"이 깨진다. 최소 재현 앱으로 확인:
@@ -64,6 +82,7 @@ final class FileOutlineView: NSOutlineView {
             selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         }
         super.mouseDown(with: event)   // 추적 루프. mouseUp(또는 드롭)까지 여기서 끝난다.
+        isHandlingClick = false
         onClickFinished?(wasSoleSelection, event)
     }
 }
