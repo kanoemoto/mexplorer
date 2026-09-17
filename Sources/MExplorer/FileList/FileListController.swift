@@ -287,6 +287,45 @@ extension FileListController: NSOutlineViewDataSource {
         lastSortOrder = [comparator]
         pane.sortOrder = [comparator]
     }
+
+    // 드래그 소스 — 선택 전체가 항목마다 한 번씩 불려 네이티브로 함께 실린다. Finder로도 간다.
+    func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> NSPasteboardWriting? {
+        (item as? FileNode)?.item.url as NSURL?
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, draggingSession session: NSDraggingSession,
+                     willBeginAt screenPoint: NSPoint, forItems draggedItems: [Any]) {
+        (outlineView as? FileOutlineView)?.dragDidBegin = true
+        pendingEdit?.cancel()
+    }
+
+    // 드롭 대상 — 폴더 행 위면 그 폴더로, 그 외는 현재 디렉토리로 재조준
+    func outlineView(_ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo,
+                     proposedItem item: Any?, proposedChildIndex index: Int) -> NSDragOperation {
+        guard !droppedURLs(info).isEmpty else { return [] }
+        if let node = item as? FileNode, node.item.isDirectory, index == NSOutlineViewDropOnItemIndex {
+            return .copy
+        }
+        // 같은 목록에서 끌어 자기 디렉토리에 놓는 건 의미 없다
+        if let source = info.draggingSource as? NSOutlineView, source === outlineView { return [] }
+        outlineView.setDropItem(nil, dropChildIndex: NSOutlineViewDropOnItemIndex)
+        return .copy
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo,
+                     item: Any?, childIndex index: Int) -> Bool {
+        let urls = droppedURLs(info)
+        guard !urls.isEmpty else { return false }
+        if let node = item as? FileNode, node.item.isDirectory {
+            return model.drop(urls: urls, destination: node.item.url)
+        }
+        return model.drop(urls: urls, to: side)
+    }
+
+    private func droppedURLs(_ info: NSDraggingInfo) -> [URL] {
+        (info.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                             options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+    }
 }
 
 // MARK: - NSOutlineViewDelegate

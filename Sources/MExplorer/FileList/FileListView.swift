@@ -29,6 +29,9 @@ struct FileListView: NSViewRepresentable {
         outline.allowsTypeSelect = true
         outline.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         outline.indentationPerLevel = 0
+        outline.registerForDraggedTypes([.fileURL])
+        outline.setDraggingSourceOperationMask(.copy, forLocal: true)
+        outline.setDraggingSourceOperationMask(.copy, forLocal: false)
         context.coordinator.attach(to: outline)
         // autosave는 열이 다 만들어진 뒤에 켠다. 먼저 켜면 AppKit이 빈 열 구성을 붙잡아
         // 사용자가 폭·순서를 바꿔도 저장되지 않는다(실측).
