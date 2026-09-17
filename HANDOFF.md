@@ -150,6 +150,10 @@ docs/superpowers/specs/    # 설계·계획 문서
   `sortDescriptorsDidChange`를 통째로 무시하고, 첫 `apply`가 모델의 정렬을 헤더에 다시 세운다.
   정렬을 세션 간에 기억하고 싶어지면 autosave가 아니라 `SettingsStore`에 패인별로 저장한다.
 - **macOS 권한**: Downloads 등 보호 폴더는 셸 접근 불가 → Finder(osascript)로 우회. Orca Computer Use는 손쉬운 사용+화면 기록 권한 필요.
+- **열려 있는 NSMenu(컨텍스트 메뉴)는 트래킹 루프가 메인 스레드를 잡고 있어 AppleEvent가 막힌다.**
+  메뉴가 뜬 동안 `System Events`로 상태를 물으면(activate·UI 조회 등) 타임아웃(수십 초~120초)
+  나거나 조용히 실패한다. 검증은 CGEvent로 우클릭 직후 곧바로 `screencapture`로 찍어서 확인하고,
+  AX 조회는 메뉴를 Escape로 닫은 뒤에 한다.
 
 ---
 

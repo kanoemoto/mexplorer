@@ -17,6 +17,22 @@ final class FileOutlineView: NSOutlineView {
     /// 키 처리. true를 돌려주면 여기서 끝, 아니면 NSOutlineView 기본(↑↓·타입 셀렉트 등).
     var onKey: ((NSEvent) -> Bool)?
 
+    /// (우클릭한 행, -1이면 빈 곳) → 메뉴
+    var contextMenuProvider: ((Int) -> NSMenu?)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let row = row(at: convert(event.locationInWindow, from: nil))
+        // Finder처럼: 선택에 없는 행을 우클릭하면 그 행만 선택, 빈 곳은 선택 해제
+        if row >= 0 {
+            if !selectedRowIndexes.contains(row) {
+                selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            }
+        } else {
+            deselectAll(nil)
+        }
+        return contextMenuProvider?(row)
+    }
+
     override func keyDown(with event: NSEvent) {
         if onKey?(event) == true { return }
         super.keyDown(with: event)

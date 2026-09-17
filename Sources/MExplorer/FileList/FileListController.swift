@@ -58,6 +58,14 @@ final class FileListController: NSObject {
         view.onKey = { [weak self] event in
             self?.handleKey(event) ?? false
         }
+        view.contextMenuProvider = { [weak self] row in
+            guard let self, let outlineView = self.outlineView else { return nil }
+            let urls = row >= 0 ? Array(self.selectedURLs()) : []
+            let rect = row >= 0 ? outlineView.rect(ofRow: row) : outlineView.bounds
+            self.model.activate(self.side)
+            return FileListMenu.make(urls: urls, rowRect: rect, in: outlineView,
+                                     model: self.model, side: self.side, settings: self.settings)
+        }
 
         for column in PaneColumn.allCases {
             let tableColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(column.identifier))
