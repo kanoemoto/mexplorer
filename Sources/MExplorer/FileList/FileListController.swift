@@ -47,6 +47,9 @@ final class FileListController: NSObject {
             guard let self else { return }
             self.model.activate(self.side)
         }
+        view.onKey = { [weak self] event in
+            self?.handleKey(event) ?? false
+        }
 
         for column in PaneColumn.allCases {
             let tableColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(column.identifier))
@@ -108,6 +111,52 @@ final class FileListController: NSObject {
         guard let outlineView else { return [] }
         return Set(outlineView.selectedRowIndexes.compactMap { node(at: $0)?.item.url })
     }
+
+    // MARK: - 키보드
+
+    private enum Key: UInt16 {
+        case `return` = 36, enter = 76, space = 49, delete = 51, forwardDelete = 117
+        case left = 123, right = 124
+    }
+
+    /// Return/Space/Delete/←→만 여기서. 나머지(↑↓, Home/End, 타입 셀렉트)는 AppKit이 한다.
+    private func handleKey(_ event: NSEvent) -> Bool {
+        guard let key = Key(rawValue: event.keyCode),
+              event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return false }
+        let selection = pane.selection
+        switch key {
+        case .return, .enter:
+            if settings.returnRenames {
+                guard selection.count == 1, let url = selection.first else { return false }
+                beginEditing(url: url)
+                return true
+            }
+            guard !selection.isEmpty else { return false }
+            model.open(urls: selection, in: side)
+            return true
+        case .space:
+            guard settings.spaceQuickLook, !selection.isEmpty else { return false }
+            model.toggleQuickLook(in: side)
+            return true
+        case .delete, .forwardDelete:
+            guard settings.deleteToTrash, !selection.isEmpty else { return false }
+            model.activate(side)
+            model.trashSelection()
+            return true
+        case .left:
+            guard settings.arrowKeyNavigation else { return false }
+            model.activate(side)
+            pane.goBack()
+            return true
+        case .right:
+            guard settings.arrowKeyNavigation, !selection.isEmpty else { return false }
+            model.open(urls: selection, in: side)
+            return true
+        }
+    }
+
+    /// Task 6에서 실제 편집으로 채운다.
+    func beginEditing(url: URL) {}
 
     // MARK: - 클릭
 

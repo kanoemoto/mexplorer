@@ -14,6 +14,14 @@ final class FileOutlineView: NSOutlineView {
     /// 이번 mouseDown 동안 드래그 세션이 시작됐는가. 컨트롤러가 세운다.
     var dragDidBegin = false
 
+    /// 키 처리. true를 돌려주면 여기서 끝, 아니면 NSOutlineView 기본(↑↓·타입 셀렉트 등).
+    var onKey: ((NSEvent) -> Bool)?
+
+    override func keyDown(with event: NSEvent) {
+        if onKey?(event) == true { return }
+        super.keyDown(with: event)
+    }
+
     override var acceptsFirstResponder: Bool { true }
 
     override func becomeFirstResponder() -> Bool {
