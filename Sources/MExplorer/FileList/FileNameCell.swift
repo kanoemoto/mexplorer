@@ -8,6 +8,8 @@ final class FileNameCell: NSTableCellView {
     /// 비동기 썸네일이 도착했을 때 셀이 아직 같은 파일을 보여주는지 확인하는 용도(셀 재사용)
     private(set) var representedURL: URL?
 
+    private let badge = NSImageView()
+
     init() {
         super.init(frame: .zero)
         identifier = Self.reuseID
@@ -24,6 +26,12 @@ final class FileNameCell: NSTableCellView {
         label.drawsBackground = false
         addSubview(icon)
         addSubview(label)
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        badge.image = NSImage(systemSymbolName: "arrow.up.forward.circle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
+        badge.contentTintColor = .white
+        badge.isHidden = true
+        addSubview(badge)
         imageView = icon
         textField = label
         NSLayoutConstraint.activate([
@@ -34,6 +42,10 @@ final class FileNameCell: NSTableCellView {
             label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 6),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            badge.leadingAnchor.constraint(equalTo: icon.leadingAnchor, constant: -2),
+            badge.bottomAnchor.constraint(equalTo: icon.bottomAnchor, constant: 2),
+            badge.widthAnchor.constraint(equalToConstant: 10),
+            badge.heightAnchor.constraint(equalToConstant: 10),
         ])
     }
 
@@ -48,6 +60,25 @@ final class FileNameCell: NSTableCellView {
         textField?.font = settings.showFoldersInBold && item.isDirectory
             ? .boldSystemFont(ofSize: NSFont.systemFontSize)
             : .systemFont(ofSize: NSFont.systemFontSize)
+        badge.isHidden = !(settings.showAliasBadges && (item.isAlias || item.isSymlink))
+        loadThumbnail(for: item, enabled: settings.useThumbnails)
+    }
+
+    /// 셀은 재사용되므로, 결과가 도착했을 때 아직 같은 파일을 보여줄 때만 적용한다.
+    private func loadThumbnail(for item: FileItem, enabled: Bool) {
+        guard enabled, !item.isDirectory else { return }
+        let url = item.url
+        if let cached = ThumbnailCache.shared.cached(url) {
+            imageView?.image = cached
+            return
+        }
+        Task { [weak self] in
+            guard let image = await ThumbnailCache.shared.thumbnail(for: url, points: 16) else { return }
+            await MainActor.run {
+                guard let self, self.representedURL == url else { return }
+                self.imageView?.image = image
+            }
+        }
     }
 
     /// 편집 가능 여부. 평소엔 꺼 둔다 — 켜 두면 선택된 행의 글자를 누르기만 해도 편집이
