@@ -45,8 +45,7 @@ final class PaneColumnTests: XCTestCase {
         for column in PaneColumn.allCases {
             XCTAssertEqual(PaneColumn.matching(column.comparator(ascending: false)), column)
         }
-        // FileItem의 모든 Comparable 속성이 이미 열로 사용되므로
-        // 비열 comparator에 대한 nil 반환은 별도 테스트 불가
+        XCTAssertNil(PaneColumn.matching(KeyPathComparator(\FileItem.url.path)))
     }
 
     func testOnlySizeIsNumeric() {
