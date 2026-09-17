@@ -143,11 +143,12 @@ docs/superpowers/specs/    # 설계·계획 문서
   생기는데 안에 든 값이 항상 코드가 준 초기 폭 그대로다. `FileListView.makeNSView`는
   `attach(to:)`(열 생성) 다음에 autosave를 켠다. 검증은 눈대중 말고
   `defaults export dev.jxpower.mexplorer -` → `plistlib`로 폭을 직접 읽는다.
-- **두 패인이 같은 autosave 이름(`pane.columns`)을 쓴다.** 열 폭·순서·표시는 의도대로 둘 다 같이
-  복원되지만, **정렬 순서는 한쪽(좌패인)에만 복원된다**(실측, 재현됨). autosave 복원이
-  `sortDescriptorsDidChange`를 `isSyncing == false`로 발동시켜 그 패인의 `PaneModel.sortOrder`를
-  덮어쓰는데, 같은 이름의 두 번째 테이블에는 그 일이 일어나지 않는다. 정렬을 패인별로 기억하게
-  하려면 autosave가 아니라 `SettingsStore`에 따로 저장해야 한다.
+- **autosave가 복원한 정렬 설명자를 모델에 쓰지 말 것.** 정렬의 진실은 `PaneModel.sortOrder`이고
+  autosave는 열 폭·순서·표시만 담당한다. 복원 콜백을 그대로 받으면 같은 autosave 이름
+  (`pane.columns`)을 쓰는 두 패인 중 **한쪽(좌패인)만** 그 정렬로 바뀌어 좌우가 어긋난다(실측).
+  `FileListController`는 `hasApplied` 플래그로 **첫 `apply` 전의**
+  `sortDescriptorsDidChange`를 통째로 무시하고, 첫 `apply`가 모델의 정렬을 헤더에 다시 세운다.
+  정렬을 세션 간에 기억하고 싶어지면 autosave가 아니라 `SettingsStore`에 패인별로 저장한다.
 - **macOS 권한**: Downloads 등 보호 폴더는 셸 접근 불가 → Finder(osascript)로 우회. Orca Computer Use는 손쉬운 사용+화면 기록 권한 필요.
 
 ---

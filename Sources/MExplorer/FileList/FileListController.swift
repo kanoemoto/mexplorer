@@ -18,6 +18,8 @@ final class FileListController: NSObject {
     private var lastItems: [FileItem] = []
     private var lastSortOrder: [KeyPathComparator<FileItem>] = []
     private var isSyncing = false
+    /// 첫 `apply`가 끝났는가. 그 전의 델리게이트 콜백은 뷰 구성 중(autosave 복원 등)에 온 것이다.
+    private var hasApplied = false
 
     private var pane: PaneModel { model.pane(for: side) }
 
@@ -83,6 +85,7 @@ final class FileListController: NSObject {
         if wanted != outlineView.selectedRowIndexes {
             outlineView.selectRowIndexes(wanted, byExtendingSelection: false)
         }
+        hasApplied = true
     }
 
     /// 같은 URL의 노드는 재사용한다. 나중에 펼침 상태를 잃지 않기 위해서다.
@@ -137,7 +140,10 @@ extension FileListController: NSOutlineViewDataSource {
     }
 
     func outlineView(_ outlineView: NSOutlineView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
-        guard !isSyncing, let d = outlineView.sortDescriptors.first, let key = d.key,
+        // autosave 복원 시점의 콜백은 모델에 쓰지 않는다 — 정렬의 진실은 모델이고,
+        // 첫 apply가 모델의 정렬을 헤더에 다시 세운다.
+        guard hasApplied, !isSyncing,
+              let d = outlineView.sortDescriptors.first, let key = d.key,
               let comparator = SortBridge.comparator(key: key, ascending: d.ascending) else { return }
         lastSortOrder = [comparator]
         pane.sortOrder = [comparator]
