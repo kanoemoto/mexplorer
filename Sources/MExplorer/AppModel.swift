@@ -57,7 +57,6 @@ struct TransferProgress {
 enum SheetKind: Identifiable {
     case newFolder
     case newFile
-    case rename(URL)
     case goTo
     case info(URL)
     case search
@@ -69,7 +68,6 @@ enum SheetKind: Identifiable {
         switch self {
         case .newFolder: "newFolder"
         case .newFile: "newFile"
-        case .rename: "rename"
         case .goTo: "goTo"
         case .info: "info"
         case .search: "search"
@@ -96,6 +94,8 @@ final class AppModel {
 
     var alertMessage: String?
     var sheet: SheetKind?
+    /// 메뉴에서 들어온 인라인 이름 변경 요청. 활성 패인의 목록이 처리한 뒤 nil로 되돌린다.
+    var inlineRenameRequest: URL?
     var isBusy = false
     var isSearching = false
     var pendingDrop: PendingDrop?
@@ -449,11 +449,15 @@ final class AppModel {
         return Int64(values?.fileSize ?? 0)
     }
 
-    /// 드래그&드롭: 해당 패인 디렉토리로 복사
+    /// 드래그&드롭: 해당 패인의 현재 디렉토리로 복사
     func drop(urls: [URL], to side: PaneSide) -> Bool {
         let target = pane(for: side)
         guard target.virtualTitle == nil else { return false }
-        let destination = target.url
+        return drop(urls: urls, destination: target.url)
+    }
+
+    /// 드래그&드롭: 지정한 폴더로 복사. 목록의 폴더 행 위에 놓았을 때 쓴다.
+    func drop(urls: [URL], destination: URL) -> Bool {
         let sources = urls.filter {
             $0.deletingLastPathComponent().standardizedFileURL != destination.standardizedFileURL
         }
@@ -502,9 +506,11 @@ final class AppModel {
         }
     }
 
+    /// 이름 변경은 시트가 아니라 목록 안에서 한다. 활성 패인의 목록이 요청을 받아 편집을 연다.
     func beginRename() {
-        guard let target = activePane.selectedURLs.first else { return }
-        sheet = .rename(target)
+        guard activePane.selection.count == 1,
+              let target = activePane.selectedURLs.first else { return }
+        inlineRenameRequest = target
     }
 
     func beginBatchRename() {
@@ -638,6 +644,13 @@ final class AppModel {
         let urls = pane(for: side).selectedURLs
         guard !urls.isEmpty else { return }
         QuickLookManager.shared.toggle(urls: urls)
+    }
+
+    /// 활성 패인 전환. 값이 같으면 건드리지 않는다 — `@Observable`은 같은 값을 다시
+    /// 넣어도 관찰자에게 변경을 알려 불필요한 재그리기를 만든다.
+    func activate(_ side: PaneSide) {
+        guard activeSide != side else { return }
+        activeSide = side
     }
 
     /// 패인 선택이 바뀌었을 때 따라가야 하는 것들.

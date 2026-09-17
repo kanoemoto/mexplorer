@@ -94,7 +94,7 @@
 "Dark" = "Dunkel";
 "Show Folders in Bold" = "Ordner fett anzeigen";
 "Dim Inactive Panels" = "Inaktive Panels abdunkeln";
-"Use Return to Open Files" = "Mit Return Dateien öffnen";
+"Use Return to Rename" = "Mit Eingabetaste umbenennen";
 "Use Backspace/Delete to Trash Files" = "Mit Entf in den Papierkorb";
 "Change how keys behave in the file list." = "Ändern, wie Tasten in der Dateiliste reagieren.";
 "Available Disk Space" = "Verfügbarer Speicherplatz";

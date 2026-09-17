@@ -94,7 +94,7 @@
 "Dark" = "ダーク";
 "Show Folders in Bold" = "フォルダを太字で表示";
 "Dim Inactive Panels" = "非アクティブペインを暗く";
-"Use Return to Open Files" = "Returnでファイルを開く";
+"Use Return to Rename" = "Returnキーで名前を変更";
 "Use Backspace/Delete to Trash Files" = "Deleteでゴミ箱に移動";
 "Change how keys behave in the file list." = "ファイルリストでのキー動作を変更します。";
 "Available Disk Space" = "ディスクの空き容量";

@@ -116,7 +116,7 @@ private struct ControlSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle(L("Use Return to Open Files"), isOn: $settings.returnOpensFiles)
+                Toggle(L("Use Return to Rename"), isOn: $settings.returnRenames)
                 Toggle(L("Use Backspace/Delete to Trash Files"), isOn: $settings.deleteToTrash)
                 Toggle(L("Enable Arrow Key Navigation"), isOn: $settings.arrowKeyNavigation)
                 Toggle(L("Use Space for Quick Look"), isOn: $settings.spaceQuickLook)

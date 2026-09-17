@@ -94,7 +94,7 @@
 "Dark" = "어둡게";
 "Show Folders in Bold" = "폴더 굵게 표시";
 "Dim Inactive Panels" = "비활성 패인 흐리게";
-"Use Return to Open Files" = "Return으로 파일 열기";
+"Use Return to Rename" = "Return 키로 이름 변경";
 "Use Backspace/Delete to Trash Files" = "Delete로 휴지통 이동";
 "Change how keys behave in the file list." = "파일 목록에서 키 동작 방식을 변경합니다.";
 "Available Disk Space" = "남은 디스크 용량";

@@ -163,7 +163,8 @@ final class SettingsStore {
     }
 
     // Control
-    var returnOpensFiles: Bool { didSet { setBool(returnOpensFiles, "returnOpensFiles") } }
+    /// Finder 기본 동작: Enter는 열기가 아니라 이름 변경. 끄면 Enter가 연다.
+    var returnRenames: Bool { didSet { setBool(returnRenames, "returnRenames") } }
     var deleteToTrash: Bool { didSet { setBool(deleteToTrash, "deleteToTrash") } }
     var spaceQuickLook: Bool { didSet { setBool(spaceQuickLook, "spaceQuickLook") } }
 
@@ -269,7 +270,7 @@ final class SettingsStore {
         soundEffects = b("soundEffects", false)
         showDSStore = b("showDSStore", false)
         hiddenContextItems = Set(d.stringArray(forKey: "hiddenContextItems") ?? [])
-        returnOpensFiles = b("returnOpensFiles", true)
+        returnRenames = b("returnRenames", true)
         deleteToTrash = b("deleteToTrash", false)
         spaceQuickLook = b("spaceQuickLook", true)
         showDrives = b("sb.drives", true)

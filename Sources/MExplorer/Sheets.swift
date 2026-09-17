@@ -1,7 +1,7 @@
 import SwiftUI
 import MExplorerCore
 
-/// 새 폴더 / 새 파일 / 이름 변경 / 경로 이동 입력 시트.
+/// 새 폴더 / 새 파일 / 경로 이동 / 작업공간 이름 입력 시트. 파일 이름 변경은 목록 안에서 한다.
 struct InputSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -28,9 +28,7 @@ struct InputSheet: View {
         }
         .padding(20)
         .onAppear {
-            if case .rename(let url) = kind {
-                text = url.lastPathComponent
-            } else if case .renameWorkspace(let workspace) = kind {
+            if case .renameWorkspace(let workspace) = kind {
                 text = workspace.name
             }
         }
@@ -40,7 +38,6 @@ struct InputSheet: View {
         switch kind {
         case .newFolder: L("New Folder")
         case .newFile: L("New File")
-        case .rename: L("Rename")
         case .goTo: L("Go to Folder")
         case .saveWorkspace: L("Save Workspace")
         case .renameWorkspace: L("Rename Workspace")
@@ -52,7 +49,6 @@ struct InputSheet: View {
         switch kind {
         case .newFolder: L("Folder name")
         case .newFile: L("File name")
-        case .rename: L("New name")
         case .goTo: L("~/Documents or /Users/…")
         case .saveWorkspace, .renameWorkspace: L("Workspace name")
         case .info, .search, .batchRename: ""
@@ -72,7 +68,6 @@ struct InputSheet: View {
         switch kind {
         case .newFolder: model.createFolder(named: value)
         case .newFile: model.createFile(named: value)
-        case .rename(let url): model.rename(url, to: value)
         case .goTo: model.goTo(path: value)
         case .saveWorkspace: model.saveCurrentAsWorkspace(name: value)
         case .renameWorkspace(let workspace): model.renameWorkspace(workspace, to: value)

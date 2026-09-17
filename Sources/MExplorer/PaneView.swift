@@ -83,8 +83,13 @@ struct PaneView: View {
                 model.selectionChanged(in: side)
             }
             .onKeyPress(.return) {
-                guard settings.returnOpensFiles, !pane.selection.isEmpty else { return .ignored }
-                model.open(urls: pane.selection, in: side)
+                guard !pane.selection.isEmpty else { return .ignored }
+                model.activeSide = side
+                if settings.returnRenames {
+                    model.beginRename()
+                } else {
+                    model.open(urls: pane.selection, in: side)
+                }
                 return .handled
             }
             .onKeyPress(.delete) {
@@ -167,7 +172,9 @@ struct PaneView: View {
                     Label(L("Get Info"), systemImage: "info.circle")
                 }
                 Button {
-                    model.sheet = .rename(url)
+                    model.activeSide = side
+                    pane.selection = [url]
+                    model.beginRename()
                 } label: {
                     Label(L("Rename…"), systemImage: "pencil")
                 }
