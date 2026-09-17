@@ -232,7 +232,7 @@ final class AppModel {
     }
 
     func switchPane() {
-        activeSide = activeSide == .left ? .right : .left
+        activate(activeSide == .left ? .right : .left)
     }
 
     // MARK: - 이동
@@ -242,7 +242,7 @@ final class AppModel {
     }
 
     func open(_ item: FileItem, in side: PaneSide) {
-        activeSide = side
+        activate(side)
         var destination = item.url
         if item.isSymlink || item.isAlias,
            let resolved = try? URL(resolvingAliasFileAt: item.url) {
@@ -458,6 +458,8 @@ final class AppModel {
 
     /// 드래그&드롭: 지정한 폴더로 복사. 목록의 폴더 행 위에 놓았을 때 쓴다.
     func drop(urls: [URL], destination: URL) -> Bool {
+        guard DropTarget.isValid(sources: urls, destination: destination) else { return false }
+        // 일부만 이미 그 폴더에 있는 경우는 유효하다 — 그 항목만 걸러내고 나머지를 옮긴다.
         let sources = urls.filter {
             $0.deletingLastPathComponent().standardizedFileURL != destination.standardizedFileURL
         }
@@ -508,7 +510,9 @@ final class AppModel {
 
     /// 이름 변경은 시트가 아니라 목록 안에서 한다. 활성 패인의 목록이 요청을 받아 편집을 연다.
     func beginRename() {
-        guard activePane.selection.count == 1,
+        // 판정과 대상을 같은 값에서 가져온다. `selection`은 목록에서 사라진 URL이 남아 있을 수
+        // 있는 날것이라, 이쪽으로 개수를 세면 실제로 고칠 항목과 어긋나 조용히 아무 일도 안 한다.
+        guard activePane.selectedURLs.count == 1,
               let target = activePane.selectedURLs.first else { return }
         inlineRenameRequest = target
     }
@@ -547,7 +551,7 @@ final class AppModel {
 
     /// 열기: 폴더는 해당 패인에서 진입, 파일은 기본 앱으로
     func open(urls: Set<URL>, in side: PaneSide) {
-        activeSide = side
+        activate(side)
         let pane = pane(for: side)
         for url in urls {
             if let item = pane.items.first(where: { $0.url == url }) {
@@ -646,7 +650,7 @@ final class AppModel {
 
     /// 스페이스바: 활성 패인 선택 항목으로 훑어보기 토글
     func toggleQuickLook(in side: PaneSide) {
-        activeSide = side
+        activate(side)
         let urls = pane(for: side).selectedURLs
         guard !urls.isEmpty else { return }
         QuickLookManager.shared.toggle(urls: urls)
