@@ -23,7 +23,9 @@ struct PaneView: View {
                          items: pane.items,
                          selection: pane.selection,
                          sortOrder: pane.sortOrder,
-                         renameRequest: model.inlineRenameRequest)
+                         renameRequest: model.inlineRenameRequest,
+                         // 여기서 설정을 읽어야 관찰이 걸려 설정 변경이 목록에 바로 반영된다
+                         display: FileListDisplay(settings))
         }
         .background(Color(nsColor: .controlBackgroundColor))
         .opacity(settings.dimInactivePanels && !isActive ? 0.6 : 1)

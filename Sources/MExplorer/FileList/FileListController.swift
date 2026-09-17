@@ -17,6 +17,11 @@ final class FileListController: NSObject {
     private var nodeByURL: [URL: FileNode] = [:]
     private var lastItems: [FileItem] = []
     private var lastSortOrder: [KeyPathComparator<FileItem>] = []
+    /// 마지막으로 뷰에 반영한 선택. 모델 쪽에서 바꾼 선택(⌘A·이름 변경 후·이동)을
+    /// 사용자 클릭과 구분해 후속 처리를 한 번만 알리는 데 쓴다.
+    private var lastSelection = Set<URL>()
+    /// 마지막으로 반영한 표시 설정. 바뀌면 이미 그려진 셀을 다시 그려야 한다.
+    private var lastDisplay: FileListDisplay?
     private var isSyncing = false
     /// 선택된 행 재클릭으로 예약된 편집. 더블클릭·드래그·다음 클릭이 취소한다.
     private var pendingEdit: Task<Void, Never>?
@@ -48,8 +53,13 @@ final class FileListController: NSObject {
 
     // MARK: - 구성
 
+    /// 이름 열의 현재 위치. 열 순서는 사용자가 바꿀 수 있다.
+    /// `column(withIdentifier:)`는 못 찾으면 nil이 아니라 **-1**을 돌려준다 —
+    /// 그대로 `editColumn`에 넘기면 편집이 조용히 열리지 않는다.
     var nameColumnIndex: Int {
-        outlineView?.column(withIdentifier: NSUserInterfaceItemIdentifier(PaneColumn.name.identifier)) ?? 0
+        let index = outlineView?.column(withIdentifier:
+            NSUserInterfaceItemIdentifier(PaneColumn.name.identifier)) ?? -1
+        return max(0, index)
     }
 
     func attach(to view: FileOutlineView) {
@@ -113,23 +123,30 @@ final class FileListController: NSObject {
 
     // MARK: - 모델 → 뷰
 
-    func apply(items: [FileItem], selection: Set<URL>, sortOrder: [KeyPathComparator<FileItem>]) {
+    func apply(items: [FileItem], selection: Set<URL>,
+               sortOrder: [KeyPathComparator<FileItem>], display: FileListDisplay) {
         guard let outlineView else { return }
+        let itemsChanged = items != lastItems
+        // 표시 설정은 셀이 그릴 때 읽으므로, 바뀌면 이미 그려진 셀을 다시 만들어야 한다.
+        let displayChanged = lastDisplay != display
         // 편집 중 reloadData는 필드 에디터를 닫아 반쯤 입력한 이름을 확정해 버린다
         // (DirectoryWatcher·작업 후 새로고침이 이 경로를 탄다). Finder처럼 편집이
         // 끝난 뒤에 한꺼번에 반영한다.
-        if isEditing, items != lastItems {
+        if isEditing, itemsChanged || displayChanged {
             reloadDeferred = true
             return
         }
         isSyncing = true
         defer { isSyncing = false }
 
-        if items != lastItems {
+        if itemsChanged {
             rebuildNodes(items)
             lastItems = items
             outlineView.reloadData()
+        } else if displayChanged {
+            outlineView.reloadData()   // 노드는 그대로. 셀만 다시 만든다
         }
+        lastDisplay = display
         if sortOrder != lastSortOrder {
             lastSortOrder = sortOrder
             if let first = sortOrder.first, let d = SortBridge.descriptor(for: first) {
@@ -142,13 +159,34 @@ final class FileListController: NSObject {
         if wanted != outlineView.selectedRowIndexes {
             outlineView.selectRowIndexes(wanted, byExtendingSelection: false)
         }
+        // 모델 쪽에서 바뀐 선택(⌘A·이름 변경 성공·이동/뒤로가기)은 델리게이트를 거치지 않아
+        // 후속 처리(훑어보기 따라가기·태그 체크)가 빠진다. 여기서 한 번 알린다.
+        // 사용자 클릭은 `outlineViewSelectionDidChange`가 `lastSelection`을 먼저 갱신하므로
+        // 두 번 불리지 않는다. 뷰 갱신 중 `@Observable` 상태를 고치지 않도록 다음 턴으로 미룬다
+        // (`handleRenameRequest`와 같은 이유).
+        if selection != lastSelection {
+            lastSelection = selection
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.model.selectionChanged(in: self.side)
+            }
+        }
         hasApplied = true
     }
 
     /// 메뉴의 "이름 변경…". 활성 패인만 받는다. 뷰 갱신 중 모델을 고치면 SwiftUI가
     /// 경고하므로 다음 턴으로 미룬다.
     func handleRenameRequest(_ url: URL?) {
-        guard let url, model.activeSide == side, nodeByURL[url] != nil else { return }
+        guard let url, model.activeSide == side else { return }
+        guard nodeByURL[url] != nil else {
+            // 활성 패인인데 그 항목이 목록에 없다 — 이 요청은 이룰 수 없다. 남겨 두면
+            // 나중에 같은 URL이 다시 나타났을 때 엉뚱한 시점에 편집이 열린다.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.model.inlineRenameRequest == url else { return }
+                self.model.inlineRenameRequest = nil
+            }
+            return
+        }
         DispatchQueue.main.async { [weak self] in
             guard let self, self.model.inlineRenameRequest == url else { return }
             self.model.inlineRenameRequest = nil
@@ -251,7 +289,8 @@ final class FileListController: NSObject {
         isEditing = false
         if reloadDeferred {
             reloadDeferred = false
-            apply(items: pane.items, selection: pane.selection, sortOrder: pane.sortOrder)
+            apply(items: pane.items, selection: pane.selection, sortOrder: pane.sortOrder,
+                  display: FileListDisplay(settings))
         }
         // 포커스 되돌리기는 맨 마지막에. 미뤄 둔 reloadData가 행 뷰를 새로 만들면서
         // first responder를 창으로 떨어뜨려 방향키가 통째로 죽는다(실측).
@@ -275,6 +314,7 @@ final class FileListController: NSObject {
         model.activate(side)
         if deferredSelectionNotice {
             deferredSelectionNotice = false
+            lastSelection = pane.selection   // 뒤따라올 apply가 같은 선택을 다시 알리지 않게
             model.selectionChanged(in: side)
         }
         pendingEdit?.cancel()
@@ -337,8 +377,13 @@ extension FileListController: NSOutlineViewDataSource {
     // 드롭 대상 — 폴더 행 위면 그 폴더로, 그 외는 현재 디렉토리로 재조준
     func outlineView(_ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo,
                      proposedItem item: Any?, proposedChildIndex index: Int) -> NSDragOperation {
-        guard !droppedURLs(info).isEmpty else { return [] }
+        // 끌고 지나가는 동안 매 프레임 불린다 — 여기서는 파일 URL이 있는지만 싸게 확인하고,
+        // 실제로 URL을 만드는 것(readObjects)은 놓았을 때 `acceptDrop`에서 한다.
+        guard info.draggingPasteboard.canReadObject(forClasses: [NSURL.self],
+                                                    options: [.urlReadingFileURLsOnly: true]) else { return [] }
         if let node = item as? FileNode, node.item.isDirectory, index == NSOutlineViewDropOnItemIndex {
+            // 자기 위·자기 안쪽·이미 그 폴더에 있는 것만인 조합은 받지 않는다(Core 규칙)
+            guard DropTarget.isValid(sources: droppedURLs(info), destination: node.item.url) else { return [] }
             return .copy
         }
         // 같은 목록에서 끌어 자기 디렉토리에 놓는 건 의미 없다
@@ -386,6 +431,10 @@ extension FileListController: NSOutlineViewDelegate {
             label.lineBreakMode = .byTruncatingTail
             label.textColor = .secondaryLabelColor
             label.alignment = column.isNumeric ? .right : .left
+            // 숫자 열은 고정폭 숫자로 — 자릿수가 세로로 맞아 크기를 훑어보기 쉽다
+            if column.isNumeric {
+                label.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            }
             cell.addSubview(label)
             cell.textField = label
             NSLayoutConstraint.activate([
@@ -412,6 +461,9 @@ extension FileListController: NSOutlineViewDelegate {
         guard !isSyncing else { return }
         let urls = selectedURLs()
         if pane.selection != urls { pane.selection = urls }
+        // 이 변경은 여기서 알린다(또는 클릭이면 `clickFinished`가). 뒤따라오는 `apply`가
+        // 같은 선택으로 한 번 더 알리지 않도록 기준값을 먼저 맞춰 둔다.
+        lastSelection = urls
         // 클릭 처리 중이면 모델의 후속 처리는 `clickFinished`로 미룬다. 추적 루프 안에서
         // `activeSide`를 바꾸면 상위 SwiftUI 재렌더가 하이라이트 커밋을 mouseUp까지 밀어낸다.
         if outlineView?.isHandlingClick == true {

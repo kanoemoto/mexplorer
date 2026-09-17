@@ -2,6 +2,25 @@ import SwiftUI
 import AppKit
 import MExplorerCore
 
+/// 셀이 그릴 때 읽는 표시 설정의 묶음.
+///
+/// 이 값들은 셀 구성(`FileNameCell.configure`·날짜 열)에서 `SettingsStore.shared`를 직접
+/// 읽으므로, 그것만으로는 **이미 그려진 목록이 설정 변경을 알 수 없다.** `PaneView.body`가
+/// 이 구조체를 만들면서 각 설정을 읽어 관찰을 걸고, 값이 바뀌면 컨트롤러가 목록을 다시 그린다.
+struct FileListDisplay: Equatable {
+    let useThumbnails: Bool
+    let showFoldersInBold: Bool
+    let showAliasBadges: Bool
+    let dateStyle: DateDisplayStyle
+
+    @MainActor init(_ settings: SettingsStore) {
+        useThumbnails = settings.useThumbnails
+        showFoldersInBold = settings.showFoldersInBold
+        showAliasBadges = settings.showAliasBadges
+        dateStyle = settings.dateStyle
+    }
+}
+
 /// 패인 목록. NSOutlineView를 감싼다. 모델의 items/selection/sortOrder를 프로퍼티로 받아
 /// 바뀔 때마다 `updateNSView`가 컨트롤러에 넘긴다.
 struct FileListView: NSViewRepresentable {
@@ -11,6 +30,7 @@ struct FileListView: NSViewRepresentable {
     let selection: Set<URL>
     let sortOrder: [KeyPathComparator<FileItem>]
     let renameRequest: URL?
+    let display: FileListDisplay
 
     func makeCoordinator() -> FileListController {
         FileListController(model: model, side: side)
@@ -48,7 +68,8 @@ struct FileListView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
-        context.coordinator.apply(items: items, selection: selection, sortOrder: sortOrder)
+        context.coordinator.apply(items: items, selection: selection,
+                                  sortOrder: sortOrder, display: display)
         context.coordinator.handleRenameRequest(renameRequest)
     }
 }
