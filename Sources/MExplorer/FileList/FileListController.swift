@@ -18,6 +18,10 @@ final class FileListController: NSObject {
     private var lastItems: [FileItem] = []
     private var lastSortOrder: [KeyPathComparator<FileItem>] = []
     private var isSyncing = false
+    /// 선택된 행 재클릭으로 예약된 편집. 더블클릭·드래그·다음 클릭이 취소한다.
+    private var pendingEdit: Task<Void, Never>?
+    /// Escape로 취소하는 중. abortEditing이 종료 알림을 보내더라도 확정하지 않게.
+    private var isCancellingEdit = false
     /// 첫 `apply`가 끝났는가. 그 전의 델리게이트 콜백은 뷰 구성 중(autosave 복원 등)에 온 것이다.
     private var hasApplied = false
 
@@ -91,6 +95,17 @@ final class FileListController: NSObject {
         hasApplied = true
     }
 
+    /// 메뉴의 "이름 변경…". 활성 패인만 받는다. 뷰 갱신 중 모델을 고치면 SwiftUI가
+    /// 경고하므로 다음 턴으로 미룬다.
+    func handleRenameRequest(_ url: URL?) {
+        guard let url, model.activeSide == side, nodeByURL[url] != nil else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.model.inlineRenameRequest == url else { return }
+            self.model.inlineRenameRequest = nil
+            self.beginEditing(url: url)
+        }
+    }
+
     /// 같은 URL의 노드는 재사용한다. 나중에 펼침 상태를 잃지 않기 위해서다.
     private func rebuildNodes(_ items: [FileItem]) {
         var next: [URL: FileNode] = [:]
@@ -155,17 +170,65 @@ final class FileListController: NSObject {
         }
     }
 
-    /// Task 6에서 실제 편집으로 채운다.
-    func beginEditing(url: URL) {}
+    // MARK: - 이름 변경
+
+    func beginEditing(url: URL) {
+        pendingEdit?.cancel()
+        guard let outlineView, let node = nodeByURL[url] else { return }
+        let row = outlineView.row(forItem: node)
+        guard row >= 0,
+              let cell = outlineView.view(atColumn: nameColumnIndex, row: row, makeIfNecessary: true) as? FileNameCell
+        else { return }
+        outlineView.scrollRowToVisible(row)
+        cell.setEditing(true, delegate: self)
+        outlineView.editColumn(nameColumnIndex, row: row, with: nil, select: true)
+        // Finder처럼 확장자를 뺀 이름만 선택한다. 폴더는 전체.
+        // 필드 에디터는 아웃라인 뷰가 아니라 셀의 텍스트 필드가 쥔다 —
+        // `outlineView.currentEditor()`는 언제나 nil이라 선택이 조용히 안 먹는다(실측).
+        if !node.item.isDirectory, let editor = cell.textField?.currentEditor() {
+            let base = (node.item.name as NSString).deletingPathExtension
+            if !base.isEmpty, base != node.item.name {
+                editor.selectedRange = NSRange(location: 0, length: (base as NSString).length)
+            }
+        }
+    }
+
+    /// 편집이 끝난 뒤 목록이 다시 키보드를 받는다. 빼먹으면 first responder가 창으로
+    /// 떨어져 방향키·Return이 죽는다.
+    private func finishEditing(cell: FileNameCell) {
+        cell.setEditing(false, delegate: nil)
+        if let outlineView { outlineView.window?.makeFirstResponder(outlineView) }
+    }
+
+    private func cellAndNode(for field: NSTextField) -> (FileNameCell, FileNode)? {
+        guard let outlineView, let cell = field.superview as? FileNameCell else { return nil }
+        let row = outlineView.row(for: cell)
+        guard row >= 0, let node = node(at: row) else { return nil }
+        return (cell, node)
+    }
 
     // MARK: - 클릭
 
     /// super.mouseDown이 끝난 뒤. 이제 뷰를 다시 그려도 클릭을 잃지 않는다.
+    ///
+    /// Finder처럼 이미 선택된 항목을 한 번 더 누르면 이름 변경으로 들어간다.
+    /// 더블클릭과 구분하려고 잠깐 기다린다 — 두 번째 mouseDown과 doubleAction이 취소한다.
     private func clickFinished(wasSoleSelection: Bool, event: NSEvent) {
         model.activate(side)
+        pendingEdit?.cancel()
+        guard wasSoleSelection, event.clickCount == 1,
+              event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
+              outlineView?.dragDidBegin == false,
+              let url = pane.selection.first, pane.selection.count == 1 else { return }
+        pendingEdit = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, let self, self.pane.selection == [url] else { return }
+            self.beginEditing(url: url)
+        }
     }
 
     @objc private func doubleClicked(_ sender: Any?) {
+        pendingEdit?.cancel()
         guard let outlineView, outlineView.clickedRow >= 0 else { return }
         let urls = selectedURLs()
         guard !urls.isEmpty else { return }
@@ -250,5 +313,37 @@ extension FileListController: NSOutlineViewDelegate {
         if pane.selection != urls { pane.selection = urls }
         model.activate(side)
         model.selectionChanged(in: side)
+    }
+}
+
+// MARK: - NSTextFieldDelegate (이름 편집)
+
+extension FileListController: NSTextFieldDelegate {
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.cancelOperation(_:)),
+              let field = control as? NSTextField, let (cell, node) = cellAndNode(for: field) else { return false }
+        isCancellingEdit = true
+        control.abortEditing()
+        isCancellingEdit = false
+        field.stringValue = node.item.name
+        finishEditing(cell: cell)
+        return true
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        guard !isCancellingEdit,
+              let field = notification.object as? NSTextField,
+              let (cell, node) = cellAndNode(for: field) else { return }
+        let newName = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = node.item.url
+        finishEditing(cell: cell)
+        guard !newName.isEmpty, newName != url.lastPathComponent else {
+            field.stringValue = url.lastPathComponent
+            return
+        }
+        model.rename(url, to: newName)
+        // 바뀐 이름으로 선택을 잇는다. 새로고침은 selection을 건드리지 않아 예전 URL이
+        // 남으면 선택이 통째로 사라진다.
+        pane.selection = [url.deletingLastPathComponent().appendingPathComponent(newName)]
     }
 }

@@ -48,4 +48,12 @@ final class FileNameCell: NSTableCellView {
             ? .boldSystemFont(ofSize: NSFont.systemFontSize)
             : .systemFont(ofSize: NSFont.systemFontSize)
     }
+
+    /// 편집 가능 여부. 평소엔 꺼 둔다 — 켜 두면 선택된 행의 글자를 누르기만 해도 편집이
+    /// 시작돼 더블클릭·드래그와 부딪힌다. 컨트롤러가 편집을 열 때만 켠다.
+    func setEditing(_ editing: Bool, delegate: NSTextFieldDelegate?) {
+        textField?.isEditable = editing
+        textField?.isSelectable = editing
+        textField?.delegate = editing ? delegate : nil
+    }
 }

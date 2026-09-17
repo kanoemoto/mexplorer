@@ -46,5 +46,6 @@ struct FileListView: NSViewRepresentable {
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
         context.coordinator.apply(items: items, selection: selection, sortOrder: sortOrder)
+        context.coordinator.handleRenameRequest(renameRequest)
     }
 }
