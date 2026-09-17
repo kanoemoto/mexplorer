@@ -168,11 +168,31 @@ docs/superpowers/specs/    # 설계·계획 문서
 - **편집이 끝나면 목록을 first responder로 되돌릴 것**(`FileListController.finishEditing`).
 - **키·클릭을 보내기 전에 패인이 스크래치 폴더를 보는지 확인할 것.** `session.left`가
   가리키던 폴더를 지우면 홈으로 폴백한다. `verify-list.sh`는 이 확인을 먼저 한다.
-- **CGEvent로 mouseDown만 걸어 붙잡아 두는 `holdshot.sh`는 화면 캡처가 늦게 반영될 수 있다.**
-  선택은 AX로 확인하면 mouseDown 즉시 바뀌어 있는데(`status.swift`를 누른 채로 호출해도 안 막히고
-  바로 응답), 그 순간 `screencapture`로 찍으면 아직 이전 프레임일 때가 있다 — 실제 드래그와 달리
-  후속 이벤트가 없어 리페인트가 늦게 커밋되는 도구 쪽 현상으로 보인다. `즉시`가 나와야 할 자리에
-  `뗄 때만`이 나오면 먼저 hold 중 `status.swift`로 재확인하고, 그래도 안 바뀌어 있을 때만 실제 버그로 본다.
+- **드래그 소스를 구현한 NSTableView는 선택 변경을 mouseUp까지 미룬다 — 눌린 행을 직접 먼저
+  선택할 것.** 데이터소스가 `outlineView(_:pasteboardWriterForItem:)`를 구현하고 있으면
+  NSTableView는 이 누름이 드래그의 시작인지 지켜보려고 **선택 자체를 mouseUp까지 미룬다.**
+  하이라이트도 뗄 때서야 그려져 스펙의 "누르는 즉시 선택"이 깨진다. 최소 재현 앱으로 원인을
+  좁혔다: 같은 구성에서 드래그 소스 메서드만 떼면 6/6 즉시, 두면 0/6 — `nil`을 돌려주거나
+  `registerForDraggedTypes`/소스 마스크를 빼도 그대로다(AppKit은 `respondsToSelector` 여부만 본다).
+  화면 플러시 문제가 **아니라** 선택 자체가 늦는 것이라 `displayIfNeeded`·`CATransaction.flush()`로는
+  전혀 고쳐지지 않는다(실측 0/6). 해결: `FileOutlineView.mouseDown`이 `super` 호출 **전에**
+  수식키 없는 단순 누름이면 눌린 행을 `selectRowIndexes`로 먼저 선택한다(0/6 → 6/6).
+  이미 선택된 행은 건드리지 않는다 — 다중 선택을 끌기 시작하는 누름이 선택을 무너뜨린다.
+  뷰 자기 선택만 바꾸는 것이라 아래 "상위 뷰 재렌더는 `super.mouseDown` 뒤에" 규칙과 충돌하지 않는다.
+- **`holdshot.sh`(hold-capture)의 판정은 믿어도 된다.** 앞선 세션이 "도구 한계"로 적어 둔
+  `뗄 때만`은 **실제 제품 결함이었다**(바로 위 항목). hold 중 `status.swift`의 AX 상태를 물어
+  "이미 선택이 바뀌었다"고 본 것이 오독이었다 — 상태 문자열이 직전 클릭의 값으로 남아 있어서다.
+  실제로는 mouseDown 안에서 `outlineViewSelectionDidChange`가 **한 번도 불리지 않고** mouseUp
+  시점에 불렸다(로그 타임스탬프로 확인: 1.5초 홀드 → +1.562초에 콜백). 판정의 기준은 화면 캡처이고,
+  AX는 보조로만 쓴다. 구조·타이밍을 확인할 때는 파일에 타임스탬프를 찍는 임시 로그가 가장 확실하다.
+- **비활성 패인의 *첫* 클릭은 아직 하이라이트가 뗄 때 그려진다(실측 0/4).** 선택 자체는 즉시
+  바뀐다(로그: mouseDown 안에서 `selectionDidChange side=right sel=[0]`) — 화면만 늦다.
+  `becomeFirstResponder`의 `model.activate`를 `clickFinished`로 미뤄도(0/4), 추적 루프 안에서만
+  억제해도(1/4) 달라지지 않았다. first responder 전환에 딸린 상위 재렌더가 원인으로 보이지만
+  아직 못 좁혔다. 활성 패인 안의 클릭은 6/6 즉시다.
+- **`verify-list.sh`를 앱 빌드·실행 직후 연달아 돌리지 말 것.** 고정 `sleep`으로 짜여 있어
+  머신이 바쁘면 3)~5)가 한 단계씩 늦게 찍힌다(이름 변경 결과가 다음 단계의 `ls`에 나타난다).
+  사이에 몇 초 쉬고 돌리면 재현되지 않는다(4회 중 1회 어긋남).
 
 ---
 

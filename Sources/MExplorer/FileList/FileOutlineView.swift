@@ -51,6 +51,18 @@ final class FileOutlineView: NSOutlineView {
         let row = row(at: point)
         let wasSoleSelection = row >= 0 && selectedRowIndexes == IndexSet(integer: row)
         dragDidBegin = false
+        // 데이터소스가 `outlineView(_:pasteboardWriterForItem:)`를 구현하고 있으면 NSTableView는
+        // 이 누름이 드래그의 시작인지 지켜보려고 **선택 변경을 통째로 mouseUp까지 미룬다** —
+        // 하이라이트도 뗄 때서야 그려져 "누르는 즉시 선택"이 깨진다. 최소 재현 앱으로 확인:
+        // 드래그 소스 메서드를 떼면 6/6 즉시, 두면 0/6(nil을 돌려주거나 registerForDraggedTypes를
+        // 빼도 그대로 — respondsToSelector 여부만 본다). 화면 플러시 문제가 아니라 선택 자체가
+        // 늦는 것이라 displayIfNeeded·CATransaction.flush로는 고쳐지지 않는다(실측 0/6).
+        // 그래서 수식키 없는 단순 누름이면 눌린 행을 먼저 선택해 하이라이트를 지금 그린다.
+        // 이미 선택된 행은 건드리지 않는다 — 다중 선택을 끌기 시작하는 누름이 선택을 무너뜨린다.
+        if row >= 0, !selectedRowIndexes.contains(row),
+           event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty {
+            selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        }
         super.mouseDown(with: event)   // 추적 루프. mouseUp(또는 드롭)까지 여기서 끝난다.
         onClickFinished?(wasSoleSelection, event)
     }
