@@ -201,6 +201,23 @@ docs/superpowers/specs/    # 설계·계획 문서
   단, `becomeFirstResponder` 억제는 **이 뷰 안을 누른 왼쪽 버튼 누름일 때만** 한다
   (`isBecomingFirstResponderByClick`) — 헤더·스크롤러 클릭이나 Tab은 `mouseDown`이 오지 않아
   `clickFinished`가 없으므로, 거기서 미루면 패인이 영영 활성화되지 않는다.
+- **10,000개 폴더의 클릭은 "즉시"가 아니다 — 그리고 원인은 목록 코드가 아니다(실측 2026-09-18).**
+  클릭 → 선택이 화면·AX에 반영될 때까지 **중앙값 443 ms**(200개 폴더는 59 ms, 5회 측정,
+  `scripts/gui-check/latency.swift`). hold-capture는 10k에서 `뗄 때만`이 나온다(5개 폴더는 `즉시`).
+  **웨이브 이전 커밋(858b49b)도 443.8 ms로 똑같다 — 이번 재구축이 만든 퇴행이 아니다.**
+  임시 타임스탬프 로그로 쪼갠 내역: `apply` 본체 **0.1 ms**(즉, 목록 동기화는 공짜),
+  `clickFinished`의 `model.selectionChanged` **66 ms**, `PaneView.body` 평가 → `updateNSView`
+  도달까지 **170 ms**가 두 번. 즉 비용은 SwiftUI 갱신 주기와 `AppModel.selectionChanged`
+  (`selectedURLs`가 항목 수만큼 도는 O(N) 프로퍼티, Commands 본문 재평가)에 있다.
+  **`items != lastItems` 값 비교를 리비전 카운터로 바꾸는 시도는 하지 말 것 — 이미 해 봤고 효과가 없다**
+  (443 → 439 ms, 오차 범위). 배열 비교 자체가 0.001 ms다(같은 버퍼면 포인터 비교로 끝나고,
+  최악인 다른 버퍼·같은 내용이어도 1.1 ms). 게다가 카운터로 바꾸면 DirectoryWatcher가 틱할 때마다
+  내용이 같아도 `reloadData()`가 돌아 손해다. 손을 대려면 `selectedURLs`와 Commands 재평가부터.
+- **패인은 열 헤더를 눌러도 활성화되지 않는다**(스크롤 여부와 무관, 실측). 헤더 클릭은 정렬만 바꾸고
+  `becomeFirstResponder`를 거치지 않아 `onActivate`가 아예 불리지 않는다. 그래서
+  `isBecomingFirstResponderByClick`이 `bounds`든 `visibleRect`든 헤더 경로의 겉보기 동작은 같다
+  (`visibleRect`가 의도에 맞아 그대로 두었다). 헤더 클릭으로도 패인을 활성화하고 싶으면
+  `NSTableHeaderView` 클릭을 따로 받아야 한다 — 지금은 그런 장치가 없다.
 - **화면이 잠겨 있으면 GUI 검증을 아예 할 수 없고, 증상이 앱 크래시처럼 보인다.**
   프로세스는 살아 있는데 `System Events`의 `count of windows`가 **0**이고,
   `screencapture -R`은 `could not create image from rect`로 실패하며, stderr는 비어 있다.
