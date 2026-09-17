@@ -59,7 +59,11 @@ final class FileOutlineView: NSOutlineView {
     private var isBecomingFirstResponderByClick: Bool {
         guard let event = NSApp.currentEvent, event.type == .leftMouseDown,
               let window, event.window === window else { return false }
-        return bounds.contains(convert(event.locationInWindow, from: nil))
+        // `bounds`가 아니라 `visibleRect`다. 스크롤한 상태에서 헤더를 누르면 그 지점이
+        // 내용 좌표로는 (스크롤된 만큼 아래인) `bounds` 안에 들어와, 목록을 누른 것으로
+        // 오인해 활성화를 억제한다 — 헤더 클릭은 `mouseDown`이 오지 않으므로 그러면
+        // 그 패인이 영영 활성화되지 않는다.
+        return visibleRect.contains(convert(event.locationInWindow, from: nil))
     }
 
     override func mouseDown(with event: NSEvent) {

@@ -30,6 +30,9 @@ enum FileListMenu {
     static func make(urls: [URL], rowRect: NSRect, in view: NSView,
                      model: AppModel, side: PaneSide, settings: SettingsStore) -> NSMenu {
         let menu = NSMenu()
+        // 끄면 항목의 `isEnabled`가 그대로 쓰인다. 켜져 있으면(기본값) AppKit이 응답자
+        // 체인으로 다시 판정해 `enabled:`로 꺼 둔 항목(붙여넣기)이 도로 켜진다.
+        menu.autoenablesItems = false
         if urls.isEmpty {
             addEmptyAreaItems(to: menu, model: model, side: side)
         } else {
