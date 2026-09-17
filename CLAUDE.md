@@ -8,7 +8,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6 / SwiftU
 
 ```bash
 swift build                                   # 개발 빌드
-swift test                                    # 코어 단위 테스트 (현재 74개)
+swift test                                    # 코어 단위 테스트 (현재 82개)
 swift test --filter FileCopierTests           # 클래스 하나만
 swift test --filter FileCopierTests/testCopiesFileContents   # 테스트 하나만
 swift run MExplorer                           # 개발 실행
@@ -56,6 +56,7 @@ PY
 - **컨텍스트 메뉴 항목 표시 토글**: `ContextMenuItem` enum.
 - **언어**: `L("key")` + `Sources/MExplorer/Resources/{en,ko,ja,de,es}.lproj/Localizable.strings`.
   키가 없으면 조용히 키 문자열로 폴백하므로 누락이 드러나지 않는다.
+- **목록 열**: Core `PaneColumn`에 case 추가 + `FileListController.text(for:item:)`에 표시 추가.
 
 ## 반드시 지켜야 할 것
 
@@ -70,6 +71,11 @@ PY
   복사 실패 시 원본은 휴지통에, 새 복사본은 없는 상태가 된다.
 - **패인 리사이즈 디바이더는 ZStack 오버레이로 둘 것.** 인라인 배치하면 인접 `Table`(NSTableView)이
   마우스다운을 가로채 드래그가 안 된다.
+- **패인 목록을 `Table`/`List`로 되돌리지 말 것.** 지금은 `NSOutlineView`를 직접 감싼
+  `FileListController`다 — `Table` 셀은 TextField가 키보드 포커스를 못 받고, `List`는 드래그·더블클릭·
+  클릭 비용에서 각각 문제가 있었다(근거: `HANDOFF.md` 4장).
+- **뷰를 다시 그리게 하는 일(활성 패인 전환 등)은 `super.mouseDown`이 돌아온 뒤에 할 것.** NSTableView는
+  mouseDown 안에서 추적 루프를 돌려 mouseUp까지 처리하므로, 그 전에 상위 뷰를 다시 그리면 클릭이 사라진다.
 - **섹션이 여러 개인 `List`에서 `ForEach.onMove` 금지.** 드롭 위치를 리스트 전체 기준으로 계산해
   삽입선이 엉뚱한 섹션에 그려진다.
 - **덮어쓰기 정책(`ConflictResolution`)은 copy/move에만.** `duplicate`/`newFolder`/`newFile`/
@@ -86,9 +92,8 @@ PY
    메뉴의 `AXMenuItemCmdChar`/`AXMenuItemCmdModifiers`를 읽는 편이 스크린샷 판독보다 정확하다.
 3. **픽셀 위치는 실측한다.** 요소를 강제로 띄워 좁은 영역만 `screencapture -R`로 찍고
    해당 색 픽셀의 행을 세면 눈대중보다 빠르고 정확하다.
-4. **합성 입력을 믿지 말 것.** 합성 드래그는 이 앱에 전달되지 않고, 키 입력도 포커스 상태에 따라
-   조용히 빗나간다. 이 때문에 정상 동작을 버그로 오진한 적이 두 번 있다.
-   **키·드래그의 실제 발동 여부는 사용자에게 확인을 요청하는 편이 빠르다.**
+4. **합성 입력의 한계.** 드래그는 이 앱에 전달되지 않는다. CGEvent 클릭·키 입력은 전달된다 —
+   `scripts/gui-check/verify-list.sh`가 그 방식으로 목록 동작을 돌린다. 드래그는 사용자에게 확인을 요청한다.
 
 ## 관례
 

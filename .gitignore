@@ -1,5 +1,6 @@
 .build/
 build/
+scripts/gui-check/bin/
 .DS_Store
 *.xcodeproj
 .swiftpm/

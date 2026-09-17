@@ -136,7 +136,10 @@ docs/superpowers/specs/    # 설계·계획 문서
   발동하지 않아 버그로 의심했지만 실제 앱에서는 정상이었다(기존 ⇧⌘N은 같은 방식으로 발동해
   더 헷갈렸다). 메뉴 *등록* 검증은 AX의 `AXMenuItemCmdChar`/`AXMenuItemCmdModifiers` 전수 확인으로,
   키 *발동*은 사람이 직접 눌러 확인하는 편이 빠르다.
-- **Orca 자동화 한계**: 합성 드래그/키/버튼 클릭이 SwiftUI/AppKit에 잘 안 먹음. 실검증은 CGEvent 실제 드래그/`osascript keystroke`로. 앱이 **프론트일 때만** CGEvent가 전달됨. `open` 시마다 창 위치가 바뀌니 좌표는 매번 스크린샷에서 재측정.
+- **Orca 자동화 한계**: 합성 드래그는 이 앱에 닿지 않는다. CGEvent 마우스 클릭·키 입력은 닿는다
+  (`scripts/gui-check/click.swift`, `osascript keystroke`) — 앱이 **프론트일 때만** 전달되고,
+  `open` 시마다 창 위치가 바뀌니 좌표는 매번 스크린샷/AX로 재측정해야 한다. 드래그가 걸린 변경은
+  사용자 확인이 필요하다.
 - **NSTableView autosave는 열을 다 만든 *뒤에* 켜야 한다.** `autosaveName`/`autosaveTableColumns`를
   `addTableColumn` 전에 설정하면 AppKit이 빈 열 구성을 붙잡아, 사용자가 폭·순서를 바꿔도
   **조용히 저장되지 않는다.** 증상이 특이하다 — 키(`NSTableView Columns v3 <name>`)는 멀쩡히
@@ -154,6 +157,22 @@ docs/superpowers/specs/    # 설계·계획 문서
   메뉴가 뜬 동안 `System Events`로 상태를 물으면(activate·UI 조회 등) 타임아웃(수십 초~120초)
   나거나 조용히 실패한다. 검증은 CGEvent로 우클릭 직후 곧바로 `screencapture`로 찍어서 확인하고,
   AX 조회는 메뉴를 Escape로 닫은 뒤에 한다.
+- **패인 목록은 `NSOutlineView`다. SwiftUI `Table`/`List`로 되돌리지 말 것.** 실측:
+  `Table` 셀의 TextField는 키보드 포커스를 못 받는다. `List`는 `.draggable`이 선택을 뗄 때까지
+  미루고 더블클릭을 먹으며, `.onDrag`는 행 TapGesture를 죽이고, 클릭 비용이 항목 수에 비례한다
+  (10k: 646ms). 자세한 조사는 `docs/superpowers/specs/2026-09-17-file-list-outline-view-design.md` 2장.
+- **뷰를 다시 그리게 하는 일(활성 패인 전환 등)은 `super.mouseDown`이 돌아온 뒤에.** NSTableView는
+  mouseDown 안에서 추적 루프를 돌려 mouseUp까지 다 처리한다. 그 전에 `activeSide`를 바꾸면
+  두 패인을 담은 상위 뷰가 다시 그려지며 이번 클릭이 사라진다(좌우 번갈아 16회: 즉시 3회).
+  같은 이유로 로컬 이벤트 모니터에는 mouseUp이 오지 않는다 — 서브클래스가 직접 받는다.
+- **편집이 끝나면 목록을 first responder로 되돌릴 것**(`FileListController.finishEditing`).
+- **키·클릭을 보내기 전에 패인이 스크래치 폴더를 보는지 확인할 것.** `session.left`가
+  가리키던 폴더를 지우면 홈으로 폴백한다. `verify-list.sh`는 이 확인을 먼저 한다.
+- **CGEvent로 mouseDown만 걸어 붙잡아 두는 `holdshot.sh`는 화면 캡처가 늦게 반영될 수 있다.**
+  선택은 AX로 확인하면 mouseDown 즉시 바뀌어 있는데(`status.swift`를 누른 채로 호출해도 안 막히고
+  바로 응답), 그 순간 `screencapture`로 찍으면 아직 이전 프레임일 때가 있다 — 실제 드래그와 달리
+  후속 이벤트가 없어 리페인트가 늦게 커밋되는 도구 쪽 현상으로 보인다. `즉시`가 나와야 할 자리에
+  `뗄 때만`이 나오면 먼저 hold 중 `status.swift`로 재확인하고, 그래도 안 바뀌어 있을 때만 실제 버그로 본다.
 
 ---
 
