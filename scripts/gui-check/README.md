@@ -4,7 +4,7 @@
 
 - `verify-list.sh` — 스크래치 폴더를 만들고 앱을 띄워 즉시 선택·더블클릭·이름 변경·재클릭·다중 선택을 돌린다.
   **먼저 패인이 스크래치를 보고 있는지 확인하고** 아니면 중단한다(홈 디렉토리에서 이름 변경을 보낸 사고가 있었다).
-  이름 변경 명령은 Actions ▸ Rename…에 있다(File 메뉴 아님) — Return/재클릭으로도 들어간다.
+  이름 변경 명령은 Actions ▸ Rename에 있다(File 메뉴 아님) — Return/재클릭으로도 들어간다.
 - `click.swift` — CGEvent 클릭. System Events의 `click at`은 이 앱에 닿지 않지만 이건 닿는다.
 - `status.swift` — AX로 패인 상태·행 좌표.
 - `holdshot.sh` — 마우스를 누른 채 캡처해 선택이 즉시인지 뗄 때인지 판정.

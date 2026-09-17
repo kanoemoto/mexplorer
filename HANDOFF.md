@@ -81,7 +81,7 @@ docs/superpowers/specs/    # 설계·계획 문서
 
 ## 4. 중요한 함정·결정 (반드시 숙지)
 
-- **디바이더는 오버레이로**: 인라인 배치 시 인접 `Table`(NSTableView)가 마우스다운을 가로채 드래그가 안 된다. `ContentView.handle(at:)`처럼 ZStack 오버레이 + `.offset(x:)`로 배치.
+- **디바이더는 오버레이로**: 인라인 배치 시 인접 목록(`NSOutlineView`)이 마우스다운을 가로채 드래그가 안 된다. `ContentView.handle(at:)`처럼 ZStack 오버레이 + `.offset(x:)`로 배치.
 - **리사이즈 떨림 방지**: 증분 델타를 레이아웃에 되먹이면 진동. `ResizeDivider`는 드래그 시작 `base` 스냅샷 + `.global` 좌표 절대 변위로 계산.
 - **SettingsStore 재귀 크래시**: `@Observable` setter가 init 중 didSet을 실행 → 아직 생성 중인 `.shared` 재귀 접근으로 크래시. `loaded` 플래그로 side-effect 차단(현재 적용됨).
 - **같은 볼륨 복사는 APFS clonefile로 즉시 완료** → 진행 패널이 안 뜬다(정상). 진행 UI는 크로스 볼륨에서 확인.

@@ -65,7 +65,7 @@ struct MExplorerApp: App {
                 Button(L("Get Info")) { model.getInfoForSelection() }
                     .shortcut(.getInfo, store: shortcuts)
                     .disabled(!model.hasSingleSelection)
-                Button(L("Rename…")) { model.beginRename() }
+                Button(L("Rename")) { model.beginRename() }   // 목록 안에서 고친다 — 시트가 아니다
                     .shortcut(.rename, store: shortcuts)
                     .disabled(!model.hasSingleSelection)
                 Button(L("Batch Rename…")) { model.beginBatchRename() }

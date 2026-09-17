@@ -289,6 +289,12 @@ final class SettingsStore {
         } else {
             globalHotKey = HotKeyBinding(keyCode: 46, modifiers: ["cmd", "opt"]) // ⌥⌘M
         }
+        // 더 이상 읽지 않는 옛 키를 한 번 치운다. `returnOpensFiles`는 `returnRenames`로
+        // 뜻이 뒤집히며 대체됐고, `columnCustomization`은 SwiftUI Table 전용 타입이라
+        // NSOutlineView autosave(`pane.columns`)로 옮겨 가며 쓸모가 없어졌다.
+        for key in ["returnOpensFiles", "columnCustomization"] {
+            d.removeObject(forKey: key)
+        }
         loaded = true
     }
 

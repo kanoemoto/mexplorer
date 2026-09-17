@@ -21,7 +21,7 @@ enum AppCommand: String, CaseIterable, Identifiable {
         case .newFile: "New File…"
         case .copyToOther: "Copy to Other Pane"
         case .moveToOther: "Move to Other Pane"
-        case .rename: "Rename…"
+        case .rename: "Rename"   // 시트가 아니라 목록 안에서 바로 고친다 — 말줄임표 없음
         case .trash: "Move to Trash"
         case .back: "Back"
         case .forward: "Forward"

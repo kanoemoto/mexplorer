@@ -1,7 +1,7 @@
 #!/bin/bash
 # 목록 동작 검증. 사용: verify-list.sh  (앱은 이 스크립트가 띄운다)
 # 합성 드래그는 앱에 닿지 않으므로 드래그는 여기 없다 — README의 사용자 확인 항목 참고.
-# 이름 변경 명령은 Actions ▸ Rename…에 있다(File 메뉴 아님) — Return/재클릭으로도 들어간다.
+# 이름 변경 명령은 Actions ▸ Rename에 있다(File 메뉴 아님) — Return/재클릭으로도 들어간다.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"; ROOT="$DIR/../.."
 D=dev.jxpower.mexplorer
