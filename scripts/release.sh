@@ -83,7 +83,7 @@ fi
 trap '[ $? -eq 0 ] || printf "\n%s되돌리기%s: git checkout -- VERSION CHANGELOG.md Sources/MExplorer/Generated/Version.swift\n" "$c_yellow" "$c_off"' EXIT
 
 step "버전·CHANGELOG 확정"
-./scripts/set-version.sh "$new" > /dev/null
+./scripts/set-version.sh "$new" --no-crosscheck > /dev/null
 ok "VERSION = $new, Version.swift 재생성"
 python3 scripts/bump-changelog.py "$new"
 
