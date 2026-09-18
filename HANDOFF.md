@@ -233,6 +233,17 @@ docs/superpowers/specs/    # 설계·계획 문서
 - **`verify-list.sh`를 앱 빌드·실행 직후 연달아 돌리지 말 것.** 고정 `sleep`으로 짜여 있어
   머신이 바쁘면 3)~5)가 한 단계씩 늦게 찍힌다(이름 변경 결과가 다음 단계의 `ls`에 나타난다).
   사이에 몇 초 쉬고 돌리면 재현되지 않는다(4회 중 1회 어긋남).
+- **`open build/MExplorer.app`은 이미 떠 있는 인스턴스를 활성화할 뿐 새 번들을 띄우지 않는다.**
+  방금 빌드한 것을 보고 있다고 믿게 되는데 실제로는 옛 프로세스다. 실측: 번들을 다시 만들고
+  `open` 해도 프로세스 수가 1로 그대로였고 정보 창은 옛 빌드 번호를 보여 줬다.
+  **띄우기 전에 반드시 인스턴스를 0개로 만들 것** — `osascript -e 'tell application "MExplorer" to quit'`
+  뒤에 0이 될 때까지 폴링하고, 안 죽으면 `pkill -x MExplorer`. `test-build.sh --open`이 이걸
+  강제한다(인스턴스가 1개 이상이면 아예 중단).
+- **System Events의 `entire contents`는 이 앱의 SwiftUI 창에서 빈 결과를 준다.** 설정 창의
+  `AXStaticText`를 읽으려 했더니 `entire contents`도, `every static text of group 1`도 아무것도
+  못 찾았다(창 이름만 나온다). AppleScript 핸들러로 재귀하려 해도 `class of`가 구문 오류가 된다.
+  **AX API를 직접 쓰는 Swift 도구로 재귀할 것** — `scripts/gui-check/status.swift`가 그 방식이고,
+  `AXUIElementCopyAttributeValue`로 `AXChildren`을 따라 내려가면 정상적으로 읽힌다.
 
 ---
 
