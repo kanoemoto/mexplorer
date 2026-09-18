@@ -152,6 +152,16 @@ private struct SidebarSettingsView: View {
                 Toggle(L("Tags"), isOn: $settings.showTags)
             }
             Section {
+                Picker(L("Recent Items"), selection: $settings.recentsLimit) {
+                    ForEach([5, 10, 20, 50], id: \.self) { Text("\($0)").tag($0) }
+                }
+                .disabled(!settings.showRecents)
+            } footer: {
+                Text(L("How many recently visited folders to list in the sidebar."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Toggle(L("Available Disk Space"), isOn: $settings.showDiskSpace)
             } footer: {
                 Text(L("Display the available space for disks in the sidebar."))
@@ -324,7 +334,19 @@ private struct AboutSettingsView: View {
         .padding(24)
     }
 
+    /// 표시용 버전 문자열. 유일한 출처는 루트의 `VERSION` 파일이다.
+    /// 앱 번들로 실행하면 `make-app.sh`가 주입한 Info.plist 값을 쓰고,
+    /// 번들이 없는 `swift run` 실행에서는 생성된 `AppVersion.marketing`으로 떨어진다.
+    /// `MEBuildChannel`은 우리가 넣는 키라 이 키의 유무로 두 경우를 가른다.
     private var appVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
+        let info = Bundle.main.infoDictionary
+        guard let channel = info?["MEBuildChannel"] as? String else {
+            return "\(AppVersion.marketing) (dev)"
+        }
+        let marketing = info?["CFBundleShortVersionString"] as? String ?? AppVersion.marketing
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        guard channel != "release" else { return "\(marketing) (\(build))" }
+        let commit = info?["MEGitCommit"] as? String ?? "?"
+        return "\(marketing) (\(build)) · \(channel) \(commit)"
     }
 }

@@ -119,6 +119,8 @@
 "Invalid regular expression." = "Invalid regular expression.";
 "Searching…" = "Searching…";
 "Show Top Results" = "Show Top Results";
+"Recent Items" = "Recent Items";
+"How many recently visited folders to list in the sidebar." = "How many recently visited folders to list in the sidebar.";
 "Exclude Library and Cache" = "Exclude Library and Cache";
 "Ignoring these folders will make the search faster." = "Ignoring these folders will make the search faster.";
 "Workspaces" = "Workspaces";

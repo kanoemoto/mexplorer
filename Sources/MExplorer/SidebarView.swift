@@ -66,7 +66,7 @@ struct SidebarView: View {
             }
             if settings.showRecents {
                 Section(L("Recent")) {
-                    ForEach(model.recents, id: \.self) { url in
+                    ForEach(visibleRecents, id: \.self) { url in
                         locationRow(displayName(url), systemImage: "clock")
                             .tag(SidebarTarget.recent(url))
                     }
@@ -137,6 +137,11 @@ struct SidebarView: View {
 
     /// 드라이브 → 즐겨찾기 → 최근 순으로 한 행만 고른다.
     /// 검색·태그 결과 같은 가상 목록일 때는 어떤 장소도 가리키지 않는다.
+    /// 사이드바에 실제로 보이는 최근 항목. 선택 태그도 이 범위 안에서만 만들어야 한다.
+    private var visibleRecents: ArraySlice<URL> {
+        model.recents.prefix(settings.recentsLimit)
+    }
+
     private var currentTarget: SidebarTarget? {
         let pane = model.activePane
         guard pane.virtualTitle == nil else { return nil }
@@ -147,7 +152,7 @@ struct SidebarView: View {
         if let favorite = model.favorites.first(where: { $0.standardizedFileURL == current }) {
             return .favorite(favorite)
         }
-        if let recent = model.recents.first(where: { $0.standardizedFileURL == current }) {
+        if let recent = visibleRecents.first(where: { $0.standardizedFileURL == current }) {
             return .recent(recent)
         }
         return nil

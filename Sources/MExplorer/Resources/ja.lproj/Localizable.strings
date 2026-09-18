@@ -119,6 +119,8 @@
 "Invalid regular expression." = "正規表現が無効です。";
 "Searching…" = "検索中…";
 "Show Top Results" = "最大表示件数";
+"Recent Items" = "最近の項目数";
+"How many recently visited folders to list in the sidebar." = "サイドバーに表示する最近使ったフォルダの数。";
 "Exclude Library and Cache" = "ライブラリとキャッシュを除外";
 "Ignoring these folders will make the search faster." = "これらのフォルダを除外すると検索が速くなります。";
 "Workspaces" = "ワークスペース";

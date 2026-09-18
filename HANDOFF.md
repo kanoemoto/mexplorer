@@ -9,12 +9,15 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ```bash
 swift build                 # 개발 빌드
-swift test                  # 코어 로직 단위 테스트 (현재 47개, 전부 통과)
+swift test                  # 코어 로직 단위 테스트 (현재 92개, 전부 통과)
 swift run MExplorer         # 개발 실행
-./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들 생성(+ad-hoc 서명, 아이콘 포함)
+./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들(+ad-hoc 서명, 아이콘, 버전 주입)
 ./scripts/make-icon.sh      # Assets/AppIcon.png(1024²) → .icns 만 따로 (규격은 Assets/README.md)
 open build/MExplorer.app    # 앱 실행
 ```
+
+파이프라인 3종은 6장을 볼 것. 손으로 고친 뒤에는 `./scripts/test-build.sh`가 빌드·테스트·
+다국어 키·버전 일치를 한 번에 돌린다.
 
 - 번들 ID: `dev.jxpower.mexplorer`
 - 설정값 확인/초기화: `defaults read|delete dev.jxpower.mexplorer <key>`
@@ -243,6 +246,49 @@ docs/superpowers/specs/    # 설계·계획 문서
 
 ---
 
-## 6. 버전 관리
+## 6. 버전 관리 · 파이프라인
+
+### 버전의 유일한 출처는 루트 `VERSION`
+한 줄짜리 `x.y.z` 파일이다. 여기서 두 곳이 파생된다. **둘 다 손으로 고치지 말 것.**
+
+| 파생물 | 만드는 것 | 쓰이는 때 |
+|---|---|---|
+| `Sources/MExplorer/Generated/Version.swift` | `set-version.sh` | 번들이 없는 `swift run` 실행 |
+| `build/MExplorer.app/Contents/Info.plist` | `make-app.sh` | 앱 번들 실행 |
+
+`Version.swift`는 **생성물이지만 커밋한다.** `Sources/` 아래라 gitignore 대상이 아니고,
+새로 클론한 사람이 `set-version.sh`를 먼저 돌리지 않아도 빌드되어야 하기 때문이다.
+`VERSION`과 어긋나면 `check-version.sh`가 잡는다.
+
+`VERSION`은 **마지막으로 태그한 버전**을 담는다. 미출시 작업은 그 위에 `CHANGELOG.md`의
+`[Unreleased]`로 쌓인다. 그래서 개발 중 테스트판은 `0.1.0 (81) · test a1b2c3d`처럼
+빌드 번호(커밋 수)와 커밋 해시로 구분된다. 정식판은 `0.1.0 (80)`이다.
+
+번들 ID는 채널과 무관하게 `dev.jxpower.mexplorer` 하나다. 채널마다 바꾸면 UserDefaults
+도메인이 갈라져 `defaults read dev.jxpower.mexplorer <key>` 진단이 어긋난다.
+
+### 파이프라인 3종
+
+```bash
+./scripts/test-build.sh                      # 테스트판: 검증만
+./scripts/test-build.sh --open               # 검증 후 앱 실행 (인스턴스 0개일 때만)
+./scripts/test-build.sh --confirm "메시지"    # 전부 통과하면 커밋으로 확정
+./scripts/release.sh minor --dry-run         # 정식판: 통과 여부만
+./scripts/release.sh 0.2.0                   # 정식판: 버전·CHANGELOG 확정 → 번들 → 커밋 → 태그
+./scripts/set-version.sh 0.2.0               # 버전 표시 갱신 (인자 없으면 파생물만 재생성)
+./scripts/check-version.sh                   # VERSION·Version.swift·Info.plist·CHANGELOG·태그 일치
+./scripts/check-l10n.py                      # 5개 언어 키 동기화
+```
+
+- **테스트판**은 실행 중인 인스턴스 확인 → 빌드 → 테스트 → 다국어 키 → 버전 → 테스트 번들 →
+  번들 버전 순서로 돌고, **전부 통과해야만** `--confirm`의 커밋에 닿는다.
+- **정식판**은 무거운 검증을 파일을 고치기 **전에** 돌린다. 실패해도 작업 트리가 그대로 남는다.
+  도중 실패 시 되돌리는 명령을 출력한다.
+- **정식판은 push하지 않는다.** GitHub 릴리스도 만들지 않고 공증(notarization)도 하지 않는다
+  (ad-hoc 서명 그대로). 마지막에 `git push --follow-tags` 명령만 출력한다.
+- CHANGELOG의 `[Unreleased]` → `[x.y.z]` 변환은 `bump-changelog.py`가 한다. 릴리스 링크 각주의
+  URL은 git 원격에서 끌어온다. `[Unreleased]`가 비어 있으면 릴리스를 막는다.
+
+### 관례
 - `v0.1.0` 태그 = 커밋 `ded4229`(네이티브 크롬 + 토글 정리 시점). 이후 기능/수정은 `CHANGELOG.md`에 기록.
 - 커밋 메시지는 한국어 요약 + `Co-Authored-By: Claude` 유지.

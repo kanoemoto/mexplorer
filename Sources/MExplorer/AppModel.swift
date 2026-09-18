@@ -124,7 +124,8 @@ final class AppModel {
     private static let favoritesKey = "favorites.paths"
     private static let recentsKey = "recents.paths"
     private static let workspacesKey = "workspaces.json"
-    private static let maxRecents = 20
+    /// 저장 한도. 표시 건수(`SettingsStore.recentsLimit`)를 나중에 올려도 더 보이도록 넉넉히 둔다.
+    static let maxRecents = 50
 
     var activePane: PaneModel { activeSide == .left ? leftPane : rightPane }
     var inactivePane: PaneModel { activeSide == .left ? rightPane : leftPane }

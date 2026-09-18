@@ -119,6 +119,8 @@
 "Invalid regular expression." = "정규식이 올바르지 않습니다.";
 "Searching…" = "검색 중…";
 "Show Top Results" = "최대 결과 수";
+"Recent Items" = "최근 항목 수";
+"How many recently visited folders to list in the sidebar." = "사이드바에 나열할 최근 방문 폴더 수.";
 "Exclude Library and Cache" = "라이브러리·캐시 제외";
 "Ignoring these folders will make the search faster." = "이 폴더를 제외하면 검색이 빨라집니다.";
 "Workspaces" = "워크스페이스";

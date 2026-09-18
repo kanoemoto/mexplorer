@@ -17,19 +17,25 @@ swift run MExplorer                           # 개발 실행
 open build/MExplorer.app
 ```
 
+파이프라인 3종 (자세한 내용은 `HANDOFF.md` 6장):
+
+```bash
+./scripts/test-build.sh                       # 테스트판 검증 (인스턴스·빌드·테스트·다국어·버전·번들)
+./scripts/test-build.sh --confirm "메시지"     # 전부 통과하면 커밋으로 확정
+./scripts/release.sh <x.y.z|major|minor|patch> [--dry-run]   # 정식판 (push는 하지 않는다)
+./scripts/set-version.sh [x.y.z|major|minor|patch]           # 버전 표시 갱신
+./scripts/check-version.sh                    # VERSION·Version.swift·Info.plist·CHANGELOG·태그 일치
+./scripts/check-l10n.py                       # 5개 언어 키 동기화
+```
+
+**버전은 루트 `VERSION` 한 곳에서만 온다.** `Info.plist`와 `Sources/MExplorer/Generated/Version.swift`는
+파생물이니 손으로 고치지 말고 `set-version.sh`를 돌릴 것. `Version.swift`는 생성물이지만 커밋한다.
+
 설정값 확인·초기화: `defaults read|delete dev.jxpower.mexplorer <key>` (번들 ID `dev.jxpower.mexplorer`).
 **`swift run`은 번들이 아니라 UserDefaults 도메인이 `MExplorer`다** — `dev.jxpower.mexplorer`가 아니다.
 
-5개 언어 키 동기화 점검(새 `L()` 키를 추가했으면 반드시):
-
-```bash
-python3 - <<'PY'
-import re
-k=lambda l:set(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*=',open(f'Sources/MExplorer/Resources/{l}.lproj/Localizable.strings').read(),re.M))
-b=k('en')
-for l in ['ko','ja','de','es']: print(l,'missing',sorted(b-k(l)),'extra',sorted(k(l)-b))
-PY
-```
+5개 언어 키 동기화 점검(새 `L()` 키를 추가했으면 반드시): `./scripts/check-l10n.py`
+— `test-build.sh`와 `release.sh`가 이 검사를 자동으로 돌린다.
 
 ## 아키텍처
 

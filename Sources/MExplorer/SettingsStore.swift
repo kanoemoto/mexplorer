@@ -172,6 +172,8 @@ final class SettingsStore {
     var showDrives: Bool { didSet { setBool(showDrives, "sb.drives") } }
     var showFavorites: Bool { didSet { setBool(showFavorites, "sb.favorites") } }
     var showRecents: Bool { didSet { setBool(showRecents, "sb.recents") } }
+    /// 사이드바 최근 항목 표시 건수. 저장은 `AppModel.maxRecents`까지 하고 표시만 자른다.
+    var recentsLimit: Int { didSet { defaults.set(recentsLimit, forKey: "sb.recentsLimit") } }
     var showTags: Bool { didSet { setBool(showTags, "sb.tags") } }
     var showWorkspaces: Bool { didSet { setBool(showWorkspaces, "sb.workspaces") } }
     var showDiskSpace: Bool { didSet { setBool(showDiskSpace, "sb.diskSpace") } }
@@ -267,6 +269,7 @@ final class SettingsStore {
         showDrives = b("sb.drives", true)
         showFavorites = b("sb.favorites", true)
         showRecents = b("sb.recents", true)
+        recentsLimit = d.object(forKey: "sb.recentsLimit") as? Int ?? 10
         showTags = b("sb.tags", true)
         showWorkspaces = b("sb.workspaces", true)
         showDiskSpace = b("sb.diskSpace", true)

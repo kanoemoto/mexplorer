@@ -4,7 +4,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. SwiftUI + QuickL
 
 ## 기능
 
-- **사이드바**: 마운트된 드라이브, 즐겨찾기(추가/제거, 영속화), 최근 방문 폴더(최대 20개), Finder 태그(Spotlight 검색)
+- **사이드바**: 마운트된 드라이브, 즐겨찾기(추가/제거, 영속화), 최근 방문 폴더(기본 10개 표시, 설정에서 5/10/20/50), Finder 태그(Spotlight 검색)
 - **듀얼 패인**: 이름/크기/수정일/종류 컬럼 정렬(폴더 우선), 활성 패인 강조, 브레드크럼 경로 바, 뒤로/앞으로/상위 히스토리
 - **파일 작업**: 패인 간 복사·이동, 드래그&드롭 복사, 새 폴더/파일, 이름 변경, 휴지통 삭제 — 이름 충돌 시 "이름 2" 자동 유일화(덮어쓰기 없음)
 - **프리뷰 패널**: QuickLook 미리보기 + 메타정보(종류, 크기, 생성/수정일, 권한, 태그, 경로)
@@ -33,6 +33,11 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. SwiftUI + QuickL
 swift run MExplorer        # 개발 실행
 swift test                 # 코어 로직 단위 테스트
 ./scripts/make-app.sh      # build/MExplorer.app 번들 생성
+
+./scripts/test-build.sh                    # 테스트판: 빌드·테스트·다국어·버전을 한 번에 검증
+./scripts/test-build.sh --confirm "메시지"  # 전부 통과하면 커밋으로 확정
+./scripts/release.sh 0.2.0                 # 정식판: 버전·CHANGELOG 확정 → 번들 → 커밋 → 태그
+./scripts/set-version.sh 0.2.0             # 버전 표시 갱신 (루트 VERSION이 유일한 출처)
 ```
 
 요구 사항: macOS 14+, Xcode 26 / Swift 6 툴체인.

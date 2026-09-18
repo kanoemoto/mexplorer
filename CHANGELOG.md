@@ -18,6 +18,12 @@
   붙여넣기 ⌘V, 모두 선택 ⌘A, 배치 리네임 ⌥⌘R, 터미널 ⌥⌘T, 에디터 ⌥⌘E,
   Finder에서 보기 ⇧⌘F, 즐겨찾기 추가 ⌃⌘T, 새로고침 ⇧⌘R, 압축은 기본 미지정)
   Finder가 정의한 조합은 그대로 따랐고, 31개 명령 전부 설정 > Shortcuts에서 바꿀 수 있다
+- 빌드·릴리스 파이프라인 3종 (`scripts/test-build.sh` 테스트판 검증·확정, `scripts/release.sh` 정식판,
+  `scripts/set-version.sh` 버전 표시 갱신). 버전의 유일한 출처는 루트 `VERSION`이고
+  Info.plist와 정보 창 표시가 거기서 파생된다. `scripts/check-version.sh`가 네 곳의 일치를 확인한다
+- 정보 창 버전 표시에 빌드 번호와 채널 추가 (정식판 `0.1.0 (80)`, 테스트판은 커밋 해시까지,
+  `swift run`은 `(dev)`). 예전에는 번들이 없으면 조용히 `1.0`으로 떨어졌다
+- 사이드바 최근 항목 표시 건수 (기본 10건, 설정 > Sidebar에서 5/10/20/50 선택. 저장은 50건까지 유지)
 - 사이드바 즐겨찾기를 끌어 순서 변경. 삽입선은 항목과 항목 사이에 표시되고
   놓으면 대상 바로 앞에 들어간다 (맨 끝 자리로는 아직 끌 수 없음)
 
@@ -80,4 +86,4 @@
 - SettingsStore init 중 didSet 재귀 초기화 크래시
 - 디바이더 드래그 떨림 및 Table의 클릭 가로채기(오버레이 배치로 해결)
 
-[0.1.0]: https://example.com/mexplorer/releases/tag/v0.1.0
+[0.1.0]: https://github.com/kanoemoto/mexplorer/releases/tag/v0.1.0

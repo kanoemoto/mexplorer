@@ -119,6 +119,8 @@
 "Invalid regular expression." = "Ungültiger regulärer Ausdruck.";
 "Searching…" = "Suche läuft…";
 "Show Top Results" = "Maximale Ergebnisse";
+"Recent Items" = "Zuletzt besuchte Einträge";
+"How many recently visited folders to list in the sidebar." = "Wie viele zuletzt besuchte Ordner in der Seitenleiste angezeigt werden.";
 "Exclude Library and Cache" = "Library und Cache ausschließen";
 "Ignoring these folders will make the search faster." = "Das Ausschließen dieser Ordner beschleunigt die Suche.";
 "Workspaces" = "Arbeitsbereiche";
