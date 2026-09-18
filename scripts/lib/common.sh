@@ -32,6 +32,14 @@ tree_dirty()   { [ -n "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ]; }
 latest_tag() { git -C "$ROOT" describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true; }
 
 # 앱이 여러 개 떠 있으면 GUI 확인이 어긋난다 (CLAUDE.md의 GUI 검증 1번).
+# 못 읽으면 `unknown`을 준다. 자동화 권한이 없을 때 0을 돌려주면 "확인했고 없다"와
+# "확인하지 못했다"가 구분되지 않아 가짜 안심을 준다.
 running_instances() {
-  osascript -e 'tell application "System Events" to return (count of (every process whose name is "MExplorer"))' 2>/dev/null || echo 0
+  local n
+  if n="$(osascript -e 'tell application "System Events" to return (count of (every process whose name is "MExplorer"))' 2>/dev/null)" \
+     && [ -n "$n" ]; then
+    printf '%s' "$n"
+  else
+    printf 'unknown'
+  fi
 }

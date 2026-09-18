@@ -238,7 +238,8 @@ docs/superpowers/specs/    # 설계·계획 문서
   `open` 해도 프로세스 수가 1로 그대로였고 정보 창은 옛 빌드 번호를 보여 줬다.
   **띄우기 전에 반드시 인스턴스를 0개로 만들 것** — `osascript -e 'tell application "MExplorer" to quit'`
   뒤에 0이 될 때까지 폴링하고, 안 죽으면 `pkill -x MExplorer`. `test-build.sh --open`이 이걸
-  강제한다(인스턴스가 1개 이상이면 아예 중단).
+  막아 준다(인스턴스가 1개 이상이면 중단). 다만 System Events 자동화 권한이 없으면 개수를
+  읽지 못하므로 `unknown`으로 보고하고 `--open`을 거부한다 — 권한이 없는 환경에서는 손으로 확인할 것.
 - **System Events의 `entire contents`는 이 앱의 SwiftUI 창에서 빈 결과를 준다.** 설정 창의
   `AXStaticText`를 읽으려 했더니 `entire contents`도, `every static text of group 1`도 아무것도
   못 찾았다(창 이름만 나온다). AppleScript 핸들러로 재귀하려 해도 `class of`가 구문 오류가 된다.

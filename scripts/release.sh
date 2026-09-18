@@ -96,7 +96,13 @@ ok "build/MExplorer.app — $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVe
 step "버전 일치 (태그 붙이기 전)"
 ./scripts/check-version.sh --skip-tag
 
+# 커밋 전까지의 실패는 작업 파일만 되돌리면 된다. 커밋·태그 뒤의 실패는 되돌리는 방법이
+# 아예 다르므로(커밋과 태그를 지워야 한다) 여기서 트랩을 갈아 끼운다.
+trap - EXIT
+trap '[ $? -eq 0 ] || printf "\n%s되돌리기%s: git tag -d v'"$new"' 2>/dev/null; git reset --hard HEAD~1\n" "$c_yellow" "$c_off"' EXIT
+
 step "커밋·태그"
+git status --short
 git add -A
 git commit -q -m "릴리스 $new" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 git tag -a "v$new" -m "MExplorer $new"

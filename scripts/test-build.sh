@@ -28,10 +28,14 @@ printf '%s테스트판 파이프라인%s  —  %s\n\n' "$c_bold" "$c_off" "$(dat
 #    GUI 진단이 통째로 어긋난다 (CLAUDE.md의 GUI 검증 1번).
 step "실행 중인 MExplorer 확인"
 instances="$(running_instances)"
-if [ "$instances" -gt 0 ]; then
-  if [ "$do_open" -eq 1 ]; then
+if [ "$instances" = "unknown" ]; then
+  # 자동화 권한이 없으면 개수를 알 수 없다. 이때 0으로 넘기면 확인하지 않은 것을
+  # 확인한 것처럼 보이게 되므로 모른다고 말한다.
+  warn "인스턴스 수를 읽지 못했다 (System Events 자동화 권한 확인). 손으로 확인할 것"
+  [ "$do_open" -eq 0 ] || fail "--open은 인스턴스가 0개임을 확인해야 하는데 확인할 수 없다"
+elif [ "$instances" -gt 0 ]; then
+  [ "$do_open" -eq 0 ] || \
     fail "MExplorer가 이미 ${instances}개 떠 있다. 모두 끄고 다시 돌릴 것 (--open은 인스턴스가 0개여야 한다)"
-  fi
   warn "MExplorer가 ${instances}개 떠 있다. 새로 만든 번들과 다른 프로세스이니 GUI 확인 전에 끌 것"
 else
   ok "떠 있는 인스턴스 없음"
@@ -78,6 +82,10 @@ if [ -n "$commit_msg" ]; then
   if ! tree_dirty; then
     warn "변경 사항이 없어 커밋하지 않는다"
   else
+    # `git add -A`는 이 변경만이 아니라 작업 트리 전부를 담는다. 파이프라인 자신이
+    # VERSION·Version.swift·스크립트를 함께 만들어 내므로 범위를 좁힐 수 없다.
+    # 대신 무엇이 담기는지 먼저 보여 준다.
+    git status --short
     git add -A
     git commit -q -m "$commit_msg" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
     ok "확정: $(git log --oneline -1)"
