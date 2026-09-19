@@ -70,4 +70,4 @@ else
   fi
 fi
 
-printf '%s버전 일치%s: %s (빌드 %s, %s)\n' "$c_green" "$c_off" "$version" "$(build_number)" "$(commit_short)"
+printf '%s버전 일치%s: %s (빌드 %s, %s)\n' "$c_green" "$c_off" "$version" "$(current_build)" "$(commit_short)"

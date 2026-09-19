@@ -273,8 +273,24 @@ docs/superpowers/specs/    # 설계·계획 문서
 `VERSION`과 어긋나면 `check-version.sh`가 잡는다.
 
 `VERSION`은 **마지막으로 태그한 버전**을 담는다. 미출시 작업은 그 위에 `CHANGELOG.md`의
-`[Unreleased]`로 쌓인다. 그래서 개발 중 테스트판은 `0.1.0 (81) · test a1b2c3d`처럼
-빌드 번호(커밋 수)와 커밋 해시로 구분된다. 정식판은 `0.1.0 (80)`이다.
+`[Unreleased]`로 쌓인다. 그래서 개발 중 테스트판은 `0.2.0 (3) · test a1b2c3d`처럼
+빌드 번호와 커밋 해시로 구분된다. 정식판은 `0.2.0 (1)`이다.
+
+### 빌드 번호는 커밋 수가 아니라 빌드 횟수다
+루트 `BUILD_NUMBER`에 `<버전> <번호>` 한 줄로 있고 `make-app.sh`가 빌드할 때마다 하나 올린다.
+같은 커밋에서 두 번 빌드하면 번호도 두 번 오른다. **버전이 바뀌면 1부터 다시 센다**
+(`0.2.0 (3)` → 버전 올림 → `0.3.0 (1)`). 저장된 버전과 현재 `VERSION`을 비교해 판정하므로
+`VERSION`을 손으로 고쳐도 알아서 맞는다.
+
+- 읽기만 할 때는 `current_build`, 올릴 때는 `next_build`다. **표시용으로 `next_build`를
+  부르지 말 것** — 아무것도 빌드하지 않고 번호만 뛴다. `check-version.sh`와 `release.sh --dry-run`은
+  `current_build`를 쓴다.
+- `BUILD_NUMBER`는 **커밋하지 않는다**(.gitignore). 빌드할 때마다 트리가 더러워지면
+  `release.sh`의 깨끗한 트리 검사와 `test-build.sh --confirm`이 매번 걸린다.
+  대신 번호는 이 기계에만 있고 **태그에서 다시 빌드하면 달라진다.** 어느 커밋에서 나온
+  배포물인지는 `MEGitCommit`이 계속 알려 주므로 추적성은 그대로다.
+- `check-version.sh`는 빌드 번호를 **표시만 하고 검사하지 않는다.** 기계마다 다른 값이라
+  견줄 기준이 없다.
 
 번들 ID는 채널과 무관하게 `dev.jxpower.mexplorer` 하나다. 채널마다 바꾸면 UserDefaults
 도메인이 갈라져 `defaults read dev.jxpower.mexplorer <key>` 진단이 어긋난다.
@@ -297,9 +313,12 @@ docs/superpowers/specs/    # 설계·계획 문서
 - **정식판**은 무거운 검증을 파일을 고치기 **전에** 돌린다. 실패해도 작업 트리가 그대로 남는다.
   도중 실패 시 되돌리는 명령을 출력한다(커밋 전후로 안내가 다르다).
 - **정식 번들은 커밋·태그가 끝난 뒤에 만든다.** 먼저 만들면 번들에 직전 커밋 해시가 `-dirty`로
-  박혀 태그에서 다시 빌드한 것과 달라진다. 0.2.0에서 실제로 그렇게 나갔다 —
-  번들은 `f2dce57-dirty`·빌드 84, 태그 `v0.2.0`은 `3e90c9f`·빌드 85. 배포물이 어느 커밋에도
-  대응하지 않게 된다. 순서를 되돌리지 말 것.
+  박혀 태그가 가리키는 커밋과 달라진다. 0.2.0에서 실제로 그렇게 나갔다 —
+  번들은 `f2dce57-dirty`, 태그 `v0.2.0`은 `3e90c9f`. 배포물이 어느 커밋에도 대응하지 않게 된다.
+  순서를 되돌리지 말 것.
+- **빌드 카운터 파일을 `BUILD`로 두지 말 것.** macOS 파일 시스템은 기본이 대소문자 구분
+  없음이라 루트의 `build/` 디렉토리와 같은 이름이 된다. `echo x > BUILD`가
+  `is a directory`로 실패하고 `ls BUILD/`는 `build/`를 보여 준다. 그래서 `BUILD_NUMBER`다.
 - **정식판은 push하지 않는다.** GitHub 릴리스도 만들지 않고 공증(notarization)도 하지 않는다
   (ad-hoc 서명 그대로). 마지막에 `git push --follow-tags` 명령만 출력한다.
 - CHANGELOG의 `[Unreleased]` → `[x.y.z]` 변환은 `bump-changelog.py`가 한다. 릴리스 링크 각주의

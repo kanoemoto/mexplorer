@@ -6,3 +6,4 @@ scripts/gui-check/bin/
 .swiftpm/
 .worktrees/
 .superpowers/
+BUILD_NUMBER

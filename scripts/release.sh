@@ -73,7 +73,8 @@ if [ "$dry" -eq 1 ]; then
   printf '\n%s--dry-run: 여기까지 통과.%s 실제로 하면 다음이 일어난다.\n' "$c_yellow" "$c_off"
   printf '  VERSION %s → %s, Version.swift 재생성\n' "$current" "$new"
   printf '  CHANGELOG [Unreleased] → [%s] - %s\n' "$new" "$(date +%F)"
-  printf '  build/MExplorer.app 정식 빌드(채널 release, 빌드 번호 %s)\n' "$(build_number)"
+  # 버전이 바뀌므로 카운터는 1부터 다시 시작한다. 여기서 올리지는 않는다.
+  printf '  build/MExplorer.app 정식 빌드(채널 release, 빌드 번호 1 — 새 버전이라 1부터)\n'
   printf '  커밋 "릴리스 %s" + 태그 v%s\n' "$new" "$new"
   exit 0
 fi

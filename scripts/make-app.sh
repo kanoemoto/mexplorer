@@ -22,7 +22,8 @@ done
 
 VERSION="$(read_version)"
 validate_semver "$VERSION"
-BUILD="$(build_number)"
+# 빌드할 때마다 하나 오른다. 버전이 바뀌면 1부터 다시.
+BUILD="$(next_build)"
 COMMIT="$(commit_short)"
 tree_dirty && COMMIT="$COMMIT-dirty"
 
