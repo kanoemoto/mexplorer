@@ -87,14 +87,8 @@ step "버전·CHANGELOG 확정"
 ok "VERSION = $new, Version.swift 재생성"
 python3 scripts/bump-changelog.py "$new"
 
-step "정식 번들 생성"
-./scripts/make-app.sh --release > /dev/null
-plist=build/MExplorer.app/Contents/Info.plist
-ok "build/MExplorer.app — $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist") \
-(빌드 $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist"), 채널 release)"
-
 step "버전 일치 (태그 붙이기 전)"
-./scripts/check-version.sh --skip-tag
+./scripts/check-version.sh --skip-tag --skip-bundle
 
 # 커밋 전까지의 실패는 작업 파일만 되돌리면 된다. 커밋·태그 뒤의 실패는 되돌리는 방법이
 # 아예 다르므로(커밋과 태그를 지워야 한다) 여기서 트랩을 갈아 끼운다.
@@ -108,6 +102,17 @@ git commit -q -m "릴리스 $new" -m "Co-Authored-By: Claude Opus 5 <noreply@ant
 git tag -a "v$new" -m "MExplorer $new"
 ok "$(git log --oneline -1)"
 ok "태그 v$new"
+
+# 번들은 커밋·태그가 끝난 뒤에 만든다. 그래야 번들에 박히는 커밋 해시와 빌드 번호가
+# 태그가 가리키는 커밋과 같아져, 태그에서 다시 빌드한 것과 일치한다. 먼저 빌드하면
+# 직전 커밋 해시에 -dirty가 붙은 채로 찍힌다 (0.2.0 릴리스에서 실제로 그랬다:
+# 번들은 f2dce57-dirty·빌드 84, 태그는 3e90c9f·빌드 85).
+step "정식 번들 생성"
+./scripts/make-app.sh --release > /dev/null
+plist=build/MExplorer.app/Contents/Info.plist
+ok "build/MExplorer.app — $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist") \
+(빌드 $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist"), 채널 release, \
+$(/usr/libexec/PlistBuddy -c 'Print :MEGitCommit' "$plist"))"
 
 step "최종 확인"
 ./scripts/check-version.sh
