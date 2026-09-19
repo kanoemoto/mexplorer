@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-09-19
+
 ### Added
 - 스페이스바로 훑어보기(Quick Look) 열기/닫기 (설정 > Control에서 끌 수 있음)
 - 훑어보기가 떠 있는 동안 위/아래 화살표로 파일을 옮기면 미리보기도 따라 바뀐다 (Finder 동작)
@@ -86,4 +88,5 @@
 - SettingsStore init 중 didSet 재귀 초기화 크래시
 - 디바이더 드래그 떨림 및 Table의 클릭 가로채기(오버레이 배치로 해결)
 
+[0.2.0]: https://github.com/kanoemoto/mexplorer/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kanoemoto/mexplorer/releases/tag/v0.1.0
