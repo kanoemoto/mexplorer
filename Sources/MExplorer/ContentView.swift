@@ -3,6 +3,7 @@ import MExplorerCore
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
     @State private var settings = SettingsStore.shared
     @State private var searchText = ""
 
@@ -91,7 +92,12 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 960, minHeight: 520)
-        .onAppear { MenuBarController.shared.apply() }
+        .onAppear {
+            MenuBarController.shared.apply()
+            // 창을 닫으면 NSWindow가 사라져 AppKit 쪽에서 되살릴 방법이 없다.
+            // 뷰가 살아 있는 동안 여는 수단을 넘겨 둔다.
+            MainWindowPresenter.shared.openMainWindow = { openWindow(id: MainWindow.id) }
+        }
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshVolumes()

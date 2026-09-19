@@ -3,10 +3,15 @@ import AppKit
 
 @main
 struct MExplorerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model: AppModel
     @State private var shortcuts = ShortcutStore.shared
 
     init() {
+        // 같은 앱이 이미 떠 있으면 그쪽을 깨우고 여기서 끝낸다. 경로가 다른 두 사본
+        // (설치본과 개발 빌드)은 macOS가 둘 다 띄우는데, 쓰는 사람에게는 아이콘을
+        // 눌렀더니 창이 또 뜬 것으로 보인다. 다른 초기화보다 먼저 해야 한다.
+        SingleInstanceGuard.activateExistingAndExitIfRunning()
         // swift run 실행 시에도 GUI 앱으로 포그라운드에 뜨도록
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
@@ -17,7 +22,10 @@ struct MExplorerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("MExplorer") {
+        // `WindowGroup`이 아니라 `Window`다. 이 앱은 창이 하나뿐인 듀얼 패인 파일 관리자라
+        // 창이 둘 생기면 하나의 AppModel을 두 창이 함께 밀게 되어 상태가 엉킨다.
+        // `Window`는 애초에 두 번째 창을 만들 수 없다.
+        Window("MExplorer", id: MainWindow.id) {
             ContentView()
                 .environment(model)
         }

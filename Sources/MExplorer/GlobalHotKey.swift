@@ -55,9 +55,7 @@ final class GlobalHotKeyManager {
         if NSApp.isActive {
             NSApp.hide(nil)
         } else {
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-            NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
+            MainWindowPresenter.shared.show()
         }
     }
 }

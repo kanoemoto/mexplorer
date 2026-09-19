@@ -316,6 +316,24 @@ docs/superpowers/specs/    # 설계·계획 문서
   박혀 태그가 가리키는 커밋과 달라진다. 0.2.0에서 실제로 그렇게 나갔다 —
   번들은 `f2dce57-dirty`, 태그 `v0.2.0`은 `3e90c9f`. 배포물이 어느 커밋에도 대응하지 않게 된다.
   순서를 되돌리지 말 것.
+- **Scene은 `Window`다. `WindowGroup`으로 되돌리지 말 것.** 창이 둘 생기면 하나의 `AppModel`을
+  두 창이 함께 밀어 상태가 엉킨다. `Window`면 두 번째 창을 만들 방법이 없다(File 메뉴에
+  New Window가 아예 없다).
+- **`Window` Scene은 마지막 창을 닫으면 앱을 종료시킨다.** `WindowGroup`은 창 0개로 살아 있었다.
+  종료되면 Dock 아이콘을 누를 때마다 앱이 새로 떠서 매번 새 창이 되고 하던 상태가 사라진다 —
+  고치려던 증상 그대로다. `AppDelegate.applicationShouldTerminateAfterLastWindowClosed`가
+  `false`를 돌려주어 막고 있다. 지우지 말 것. 실측: 지웠을 때 ⌘W 뒤 PID가 80226→80497로 바뀌었다.
+- **창을 닫으면 NSWindow가 사라지므로 `NSApp.windows`로 되살릴 수 없다.** 전역 핫키와 메뉴바의
+  "Show MExplorer"가 조용히 아무 일도 안 하게 된다. `MainWindowPresenter`가 창이 있으면 앞으로
+  가져오고 없으면 SwiftUI `openWindow(id:)`로 다시 연다. 그 클로저는 `ContentView`가 살아 있는
+  동안 심어 둔다 — 뷰가 사라진 뒤에도 유효하다(3회 닫기·열기로 확인).
+- **같은 번들 ID라도 경로가 다르면 macOS는 두 사본을 동시에 띄운다.** `/Applications/MExplorer.app`과
+  저장소의 `build/MExplorer.app`이 함께 돌던 것이 실제 사례다. 쓰는 사람에게는 아이콘을 눌렀는데
+  창이 또 뜬 것으로 보인다. `SingleInstanceGuard`가 앱 `init()` 맨 앞에서 막는다.
+  `swift run`은 번들 ID가 없어 그냥 통과한다(개발 실행까지 막으면 고칠 수가 없다).
+- **`open -a`로는 Dock 타일 클릭을 재현할 수 없다.** 경로를 매번 새로 해석하므로 낡은 타일
+  기록으로 뜨는 경우를 못 만든다. 이 버그를 쫓을 때 가설 두 개를 여기에 버렸다.
+  인스턴스가 몇 개인지는 `ps -Ao pid,lstart,command | grep MExplorer`로 **프로세스 표를 직접 볼 것.**
 - **빌드 카운터 파일을 `BUILD`로 두지 말 것.** macOS 파일 시스템은 기본이 대소문자 구분
   없음이라 루트의 `build/` 디렉토리와 같은 이름이 된다. `echo x > BUILD`가
   `is a directory`로 실패하고 `ls BUILD/`는 `build/`를 보여 준다. 그래서 `BUILD_NUMBER`다.

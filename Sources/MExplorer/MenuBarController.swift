@@ -47,8 +47,7 @@ final class MenuBarController: NSObject {
     }
 
     @objc private func showMainWindow() {
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
+        // 창이 닫혀 있으면 NSApp.windows에 없다. presenter가 다시 여는 경로까지 안다.
+        MainWindowPresenter.shared.show()
     }
 }
