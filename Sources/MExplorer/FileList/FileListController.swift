@@ -95,6 +95,12 @@ final class FileListController: NSObject {
             tableColumn.resizingMask = [.userResizingMask, .autoresizingMask]
             tableColumn.sortDescriptorPrototype = NSSortDescriptor(key: column.identifier, ascending: true)
             if column.isNumeric { tableColumn.headerCell.alignment = .right }
+            if column == .name {
+                // 행 내용을 들여쓴 만큼 헤더 제목도 밀어 맞춘다.
+                let header = NameHeaderCell(textCell: tableColumn.title)
+                header.font = tableColumn.headerCell.font
+                tableColumn.headerCell = header
+            }
             view.addTableColumn(tableColumn)
         }
         view.outlineTableColumn = view.tableColumns[nameColumnIndex]

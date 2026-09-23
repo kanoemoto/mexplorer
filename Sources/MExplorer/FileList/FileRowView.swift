@@ -11,6 +11,12 @@ final class FileRowView: NSTableRowView {
     static let horizontalInset: CGFloat = 8
     static let cornerRadius: CGFloat = 5
 
+    /// 줄무늬 **안쪽**의 왼쪽 여백. 셀 내용(아이콘)이 여기서부터 시작한다.
+    /// 테이블 좌표 기준이라 `horizontalInset`을 포함한 값이다 — 셀의 선행 제약에 그대로 쓴다.
+    /// 이걸 `horizontalInset`보다 작게 두면 아이콘이 둥근 줄무늬 **밖으로** 삐져나온다
+    /// (예전 값 2pt가 그랬다: 줄무늬는 8pt에서 시작하는데 아이콘이 2pt에 있었다).
+    static let contentLeadingInset: CGFloat = 18
+
     /// 줄무늬를 칠할 행인지. 행 번호는 정렬·스크롤로 계속 바뀌므로 저장하지 않고
     /// 그릴 때마다 테이블에 묻는다. 재사용된 행 뷰가 옛 번호를 들고 있는 일이 없다.
     private var isStripedRow: Bool {
@@ -44,5 +50,23 @@ final class FileRowView: NSTableRowView {
         // 활성 패인의 선택은 진한 강조색, 비활성 패인은 회색 — AppKit 기본과 같은 규칙이다.
         fill(isEmphasized ? .selectedContentBackgroundColor
                           : .unemphasizedSelectedContentBackgroundColor)
+    }
+}
+
+/// 이름 열 헤더. 제목을 행 내용과 같은 x에서 시작시킨다.
+///
+/// `FileRowView.contentLeadingInset`만큼 행 내용을 들여쓰면 헤더만 왼쪽에 남아 어긋난다.
+/// 다른 열은 셀도 헤더도 기본 여백이라 손대지 않는다 — 이름 열에만 붙인다.
+final class NameHeaderCell: NSTableHeaderCell {
+    /// NSTableHeaderCell이 제목에 이미 두고 있는 기본 여백. 이만큼은 빼고 밀어야
+    /// 행 내용과 정확히 맞는다.
+    private static let builtInPadding: CGFloat = 4
+
+    override func drawInterior(withFrame cellFrame: NSRect, in controlView: NSView) {
+        let shift = FileRowView.contentLeadingInset - Self.builtInPadding
+        var frame = cellFrame
+        frame.origin.x += shift
+        frame.size.width = max(0, frame.size.width - shift)
+        super.drawInterior(withFrame: frame, in: controlView)
     }
 }

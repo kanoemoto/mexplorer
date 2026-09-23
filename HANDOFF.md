@@ -326,6 +326,12 @@ docs/superpowers/specs/    # 설계·계획 문서
     그릴 때마다 `table.row(for: self)`로 묻는다.
   - 창이 좁아 열이 넘치면 행 뷰가 클립 뷰보다 넓어져 **오른쪽 라운드가 화면 밖으로 나간다.**
     좁은 창에서 "왼쪽만 여백이 있다"로 보이는 것은 이 때문이지 그리기 버그가 아니다.
+  - 행 **안쪽** 왼쪽 여백은 `FileRowView.contentLeadingInset`(18pt)이고 `FileNameCell`의 아이콘
+    선행 제약이 그 값을 쓴다. 테이블 좌표 기준이라 `horizontalInset`(8pt)을 포함한 값이다 —
+    이보다 작게 두면 아이콘이 둥근 줄무늬 밖으로 삐져나온다(예전 2pt가 그랬다).
+    Finder 실측도 줄무늬 시작에서 아이콘까지 18pt였다.
+  - 내용을 들여쓰면 **이름 열 헤더만 왼쪽에 남아 어긋난다.** `NameHeaderCell`이 같은 만큼
+    제목을 밀어 맞춘다(헤더가 이미 갖고 있는 기본 여백 4pt는 빼고 민다). 이름 열에만 붙인다.
 - **Scene은 `Window`다. `WindowGroup`으로 되돌리지 말 것.** 창이 둘 생기면 하나의 `AppModel`을
   두 창이 함께 밀어 상태가 엉킨다. `Window`면 두 번째 창을 만들 방법이 없다(File 메뉴에
   New Window가 아예 없다).
