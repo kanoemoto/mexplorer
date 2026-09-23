@@ -316,6 +316,16 @@ docs/superpowers/specs/    # 설계·계획 문서
   박혀 태그가 가리키는 커밋과 달라진다. 0.2.0에서 실제로 그렇게 나갔다 —
   번들은 `f2dce57-dirty`, 태그 `v0.2.0`은 `3e90c9f`. 배포물이 어느 커밋에도 대응하지 않게 된다.
   순서를 되돌리지 말 것.
+- **행의 좌우 여백·라운드는 `FileRowView`가 직접 그린다. `NSTableView.Style.inset`으로 되지 않는다.**
+  `style = .inset`을 넣으면 `effectiveStyle`까지 `.inset`(2)으로 바뀌는데 화면은 그대로였다 —
+  교차 줄무늬도 선택 강조도 전폭·직각으로 그려졌다(픽셀 실측). 그래서 `style`은 `.plain`으로 두고
+  `usesAlternatingRowBackgroundColors`를 **끈 뒤** `FileRowView.drawBackground`/`drawSelection`에서
+  좌우 8pt 여백 + 반지름 5pt로 그린다. 실측: 선택 행 좌단 436(가운데)→444(위아래 끝),
+  우단 1793→1785로 양끝 대칭 라운드.
+  - 줄무늬 여부는 **저장하지 말 것.** 행 번호는 정렬·스크롤로 계속 바뀌고 행 뷰는 재사용된다.
+    그릴 때마다 `table.row(for: self)`로 묻는다.
+  - 창이 좁아 열이 넘치면 행 뷰가 클립 뷰보다 넓어져 **오른쪽 라운드가 화면 밖으로 나간다.**
+    좁은 창에서 "왼쪽만 여백이 있다"로 보이는 것은 이 때문이지 그리기 버그가 아니다.
 - **Scene은 `Window`다. `WindowGroup`으로 되돌리지 말 것.** 창이 둘 생기면 하나의 `AppModel`을
   두 창이 함께 밀어 상태가 엉킨다. `Window`면 두 번째 창을 만들 방법이 없다(File 메뉴에
   New Window가 아예 없다).

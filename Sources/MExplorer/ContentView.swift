@@ -157,6 +157,17 @@ struct ContentView: View {
             }
             .disabled(model.activePane.url.path == "/" || model.activePane.virtualTitle != nil)
         }
+        // 지금 보고 있는(활성 패인의) 폴더 이름. 창 제목(`navigationTitle`)이 아니라
+        // 툴바 항목이다 — 네이티브 크롬 전환 때 창 제목을 비운 것을 되돌리지 않으려는 것이고,
+        // 제목으로 넣으면 Dock·창 메뉴에 뜨는 창 이름까지 같이 바뀐다.
+        ToolbarItem(placement: .navigation) {
+            Text(activeFolderName)
+                .font(.headline)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .foregroundStyle(.primary)
+                .help(activeFolderName)
+        }
         ToolbarItemGroup {
             Button { model.activePane.refresh() } label: {
                 Image(systemName: "arrow.clockwise")
@@ -186,6 +197,14 @@ struct ContentView: View {
                 Image(systemName: "sidebar.right")
             }.help(L("Toggle Preview"))
         }
+    }
+
+    /// 툴바에 띄울 이름. 검색·태그 결과면 실제 디렉토리가 아니므로 그 제목을 쓰고,
+    /// 볼륨 루트는 `/`라 `lastPathComponent`가 비어 볼륨 이름으로 떨어진다(PathBar와 같은 규칙).
+    private var activeFolderName: String {
+        let pane = model.activePane
+        if let virtual = pane.virtualTitle { return virtual }
+        return VolumeService.volumeName(forRoot: pane.url) ?? pane.url.lastPathComponent
     }
 
     /// 듀얼 패인 내 경계 리사이즈 핸들 오버레이

@@ -38,10 +38,13 @@ struct FileListView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let outline = FileOutlineView()
+        // `style = .inset`은 이 구성에서 그리기에 반영되지 않는다 — effectiveStyle은 .inset(2)로
+        // 바뀌는데 줄무늬도 선택 강조도 여전히 전폭·직각으로 그려졌다(실측). 그래서 여백과
+        // 라운드는 `FileRowView`가 직접 그린다. 여기서는 기본 줄무늬를 끄기만 한다.
+        outline.style = .plain
         outline.rowSizeStyle = .custom
         outline.rowHeight = 20
-        outline.style = .plain
-        outline.usesAlternatingRowBackgroundColors = true
+        outline.usesAlternatingRowBackgroundColors = false
         outline.allowsMultipleSelection = true
         outline.allowsEmptySelection = true
         outline.allowsColumnReordering = true

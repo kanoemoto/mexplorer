@@ -457,6 +457,11 @@ extension FileListController: NSOutlineViewDelegate {
         }
     }
 
+    /// 행 배경을 직접 그리는 뷰를 쓴다. 좌우 여백·양끝 라운드가 여기서 나온다.
+    func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+        FileRowView()
+    }
+
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !isSyncing else { return }
         let urls = selectedURLs()

@@ -257,7 +257,9 @@ final class SettingsStore {
         confirmOverwrite = b("confirmOverwrite", true)
         appearance = AppAppearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
         showFoldersInBold = b("showFoldersInBold", false)
-        dimInactivePanels = b("dimInactivePanels", true)
+        // 기본은 흐리게 하지 않는다. 어느 쪽이 활성인지는 위쪽 강조선으로 충분하고,
+        // 흐려진 쪽 글자가 읽기 어려웠다. 원하면 설정 > Appearance에서 켤 수 있다.
+        dimInactivePanels = b("dimInactivePanels", false)
         showAliasBadges = b("showAliasBadges", true)
         pathBarStyle = PathBarStyle(rawValue: d.string(forKey: "pathBarStyle") ?? "") ?? .breadcrumb
         soundEffects = b("soundEffects", false)
