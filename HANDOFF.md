@@ -30,8 +30,10 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 ### 다음 세션에서 먼저 할 만한 것
 1. **손으로 확인해야 하는 것이 하나 남았다.** 열 경계를 드래그해 폭을 바꾼 뒤 앱을 다시 띄워
    폭이 유지되는지. 행 뷰(`FileRowView`)와 이름 열 헤더(`NameHeaderCell`)를 바꾼 뒤로 확인하지
-   못했다 — 합성 드래그는 이 앱에 전달되지 않는다(4장). `autosaveName = "pane.columns"`가
-   깨졌다면 `defaults read dev.jxpower.mexplorer pane.columns`가 비어 있을 것이다.
+   못했다 — 합성 드래그는 이 앱에 전달되지 않는다(4장). AppKit은 `autosaveName = "pane.columns"`를
+   `pane.columns` 키가 아니라 `"NSTableView Columns v3 pane.columns"`(NSKeyedArchiver 데이터)에 저장한다.
+   폭 확인: `defaults export dev.jxpower.mexplorer - | plutil -extract "NSTableView Columns v3 pane\.columns" raw -o - - | base64 -d | plutil -p - | grep -E '^ +[0-9]+ => [0-9.]+$'`
+   (name·size·modified·kind 순. 2026-09-28 기준 280.5 / 80 / 150 / 120 — 드래그 후 이 값이 바뀌고 재실행 후에도 남아야 한다.)
 2. 원격에 올릴지 결정. `git push --follow-tags origin main`.
 3. 0.3.0을 끊을지 결정. `./scripts/release.sh minor --dry-run`으로 먼저 본다.
 
