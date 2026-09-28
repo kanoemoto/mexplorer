@@ -2,18 +2,21 @@ import AppKit
 
 /// 목록의 행 배경을 직접 그린다.
 ///
-/// Finder 목록처럼 **좌우에 여백을 두고 양끝을 둥글게** 만들기 위한 것이다.
-/// AppKit의 `NSTableView.Style.inset`으로는 되지 않았다 — `effectiveStyle`은 `.inset`으로
-/// 바뀌는데 교차 줄무늬도 선택 강조도 전폭·직각으로 그려졌다(실측). 그래서 기본 줄무늬
-/// (`usesAlternatingRowBackgroundColors`)를 끄고 여기서 둘 다 그린다.
+/// **좌우에 여백을 두기** 위한 것이다. AppKit의 `NSTableView.Style.inset`으로는 되지 않았다 —
+/// `effectiveStyle`은 `.inset`으로 바뀌는데 교차 줄무늬도 선택 강조도 전폭으로 그려졌다(실측).
+/// 그래서 기본 줄무늬(`usesAlternatingRowBackgroundColors`)를 끄고 여기서 둘 다 그린다.
 final class FileRowView: NSTableRowView {
-    /// 좌우 여백과 모서리 반지름.
+    /// 좌우 여백.
     static let horizontalInset: CGFloat = 8
-    static let cornerRadius: CGFloat = 5
+
+    /// 양끝 모서리 반지름. **0 = 직각이며, 의도한 값이다.**
+    /// 한때 5pt로 둥글게 했다가 원래의 직각으로 되돌렸다. 여백은 그대로 두고
+    /// 모서리만 되돌린 것이라 이 값만 바꾸면 언제든 다시 둥글어진다.
+    static let cornerRadius: CGFloat = 0
 
     /// 줄무늬 **안쪽**의 왼쪽 여백. 셀 내용(아이콘)이 여기서부터 시작한다.
     /// 테이블 좌표 기준이라 `horizontalInset`을 포함한 값이다 — 셀의 선행 제약에 그대로 쓴다.
-    /// 이걸 `horizontalInset`보다 작게 두면 아이콘이 둥근 줄무늬 **밖으로** 삐져나온다
+    /// 이걸 `horizontalInset`보다 작게 두면 아이콘이 줄무늬 **밖으로** 삐져나온다
     /// (예전 값 2pt가 그랬다: 줄무늬는 8pt에서 시작하는데 아이콘이 2pt에 있었다).
     static let contentLeadingInset: CGFloat = 18
 
