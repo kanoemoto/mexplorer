@@ -184,3 +184,5 @@
 "Skip" = "Omitir";
 "Replaced items are moved to the Trash." = "Los ítems reemplazados van a la Papelera.";
 "Select All" = "Seleccionar todo";
+"Names that begin with a dot are hidden. The name was not changed." = "Los nombres que empiezan por un punto quedan ocultos. No se ha cambiado el nombre.";
+"That name can't be used. The name was not changed." = "No se puede usar ese nombre. No se ha cambiado el nombre.";

@@ -96,6 +96,61 @@ final class FileOperationsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: renamed.path))
     }
 
+    /// 확장자 앞부분만 선택된 상태에서 지우면 ".txt"가 된다 — 숨김 파일이 되어 목록에서 사라졌다.
+    func testRenameRejectsNameThatWouldHideFile() throws {
+        let source = try makeFile("report.txt", in: workDir)
+        XCTAssertThrowsError(try FileOperations.rename(source, to: ".txt")) { error in
+            XCTAssertEqual(error as? FileOperations.RenameError, .wouldBecomeHidden)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    func testRenameAllowsDotNameWhenAlreadyHidden() throws {
+        let source = try makeFile(".env", in: workDir)
+        let renamed = try FileOperations.rename(source, to: ".env.local")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: renamed.path))
+    }
+
+    func testRenameRejectsEmptyAndReservedNames() throws {
+        let source = try makeFile("a.txt", in: workDir)
+        for name in ["", "   ", ".", ".."] {
+            XCTAssertThrowsError(try FileOperations.rename(source, to: name), "\"\(name)\"") { error in
+                XCTAssertEqual(error as? FileOperations.RenameError, .invalidName, "\"\(name)\"")
+            }
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    /// "/"가 들어가면 이름 바꾸기가 아니라 다른 폴더로의 이동이 된다.
+    func testRenameRejectsSlash() throws {
+        let source = try makeFile("a.txt", in: workDir)
+        for name in ["../a.txt", "sub/a.txt", "/"] {
+            XCTAssertThrowsError(try FileOperations.rename(source, to: name), name) { error in
+                XCTAssertEqual(error as? FileOperations.RenameError, .invalidName, name)
+            }
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    /// 일괄 이름 변경 중 하나가 걸리면 앞선 항목도 바뀌지 않아야 한다.
+    func testRenameAllChangesNothingWhenOneNameIsInvalid() throws {
+        let a = try makeFile("a.txt", in: workDir)
+        let b = try makeFile("b.txt", in: workDir)
+        XCTAssertThrowsError(try FileOperations.renameAll([(a, "a2.txt"), (b, ".txt")])) { error in
+            XCTAssertEqual(error as? FileOperations.RenameError, .wouldBecomeHidden)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: a.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: b.path))
+    }
+
+    func testRenameAllRenamesEveryItem() throws {
+        let a = try makeFile("a.txt", in: workDir)
+        let b = try makeFile("b.txt", in: workDir)
+        try FileOperations.renameAll([(a, "a2.txt"), (b, "b.txt")])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: workDir.appendingPathComponent("a2.txt").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: b.path))
+    }
+
     func testDuplicateCreatesUniqueCopy() throws {
         let source = try makeFile("dup.txt", in: workDir, contents: "data")
         let results = try FileOperations.duplicate(items: [source])

@@ -184,3 +184,5 @@
 "Skip" = "スキップ";
 "Replaced items are moved to the Trash." = "置き換えた項目はゴミ箱に移動します。";
 "Select All" = "すべてを選択";
+"Names that begin with a dot are hidden. The name was not changed." = "ドット(.)で始まる名前は非表示になります。名前は変更されていません。";
+"That name can't be used. The name was not changed." = "この名前は使用できません。名前は変更されていません。";

@@ -16,7 +16,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 | 원격(`origin/main`) 대비 | 2026-09-28에 올림 — `git log origin/main..HEAD --oneline`로 확인 |
 | `VERSION` / 최신 태그 | 0.2.0 / `v0.2.0` (둘 다 원격에 있음) |
 | `/Applications` 설치본 | 테스트 채널 빌드. 정확한 값은 앱의 정보 창이나 `MEGitCommit`에서 확인 |
-| 테스트 | 92개 통과, 5개 언어 185키 일치 |
+| 테스트 | 98개 통과, 5개 언어 187키 일치 |
 
 숫자가 낡았을 수 있다. `./scripts/test-build.sh`를 한 번 돌리면 위 여섯 줄이 전부 다시 확인된다.
 
@@ -26,6 +26,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 - 정식판 번들을 커밋·태그 **뒤에** 만들도록 릴리스 순서 수정(6장).
 - 툴바에 활성 패인의 폴더 이름 표시, 비활성 패인을 흐리게 하지 않음(기본값),
   목록 행에 좌우 8pt 여백 + 안쪽 왼쪽 18pt 여백, 이름 열 헤더 정렬(4장).
+- 이름 편집에서 확장자 앞부분을 지우고 엔터 → 점 파일로 숨겨지던 문제 수정(4장).
 
 ### 다음 세션에서 먼저 할 만한 것
 1. 0.3.0을 끊을지 결정. `./scripts/release.sh minor --dry-run`은 2026-09-28에 전부 통과했다.
@@ -44,7 +45,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ```bash
 swift build                 # 개발 빌드
-swift test                  # 코어 로직 단위 테스트 (현재 92개, 전부 통과)
+swift test                  # 코어 로직 단위 테스트 (현재 98개, 전부 통과)
 swift run MExplorer         # 개발 실행
 ./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들(+ad-hoc 서명, 아이콘, 버전 주입)
 ./scripts/make-icon.sh      # Assets/AppIcon.png(1024²) → .icns 만 따로 (규격은 Assets/README.md)
@@ -280,6 +281,12 @@ docs/superpowers/specs/    # 설계·계획 문서
   못 찾았다(창 이름만 나온다). AppleScript 핸들러로 재귀하려 해도 `class of`가 구문 오류가 된다.
   **AX API를 직접 쓰는 Swift 도구로 재귀할 것** — `scripts/gui-check/status.swift`가 그 방식이고,
   `AXUIElementCopyAttributeValue`로 `AXChildren`을 따라 내려가면 정상적으로 읽힌다.
+- **이름 검사는 Core `FileOperations.rename`에 있다 — 앱 계층의 빈 이름 가드만으로는 부족했다.**
+  편집을 시작하면 Finder처럼 확장자 앞부분만 선택되므로, Delete → Return이면 새 이름이 빈 문자열이 아니라
+  `.txt`다. 점 파일은 `DirectoryLister`의 `.skipsHiddenFiles`에 걸려 목록에서 사라지고 휴지통에도 없어
+  "완전 삭제"로 보고됐다(사용자 보고, 실측 재현). `renameProblem`이 보이던 항목의 점 이름·빈 이름·`.`·`..`·
+  `/`(다른 폴더로의 이동이 된다)를 거부하고, 일괄 변경은 `renameAll`이 먼저 전부 검사한다.
+  Finder는 점 이름에 확인을 묻지만 여기서는 거부한다. 메시지는 `runOperation`이 메인 액터에서 번역한다.
 
 ---
 

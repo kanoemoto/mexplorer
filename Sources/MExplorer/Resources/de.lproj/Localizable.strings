@@ -184,3 +184,5 @@
 "Skip" = "Überspringen";
 "Replaced items are moved to the Trash." = "Ersetzte Objekte wandern in den Papierkorb.";
 "Select All" = "Alle auswählen";
+"Names that begin with a dot are hidden. The name was not changed." = "Namen, die mit einem Punkt beginnen, sind ausgeblendet. Der Name wurde nicht geändert.";
+"That name can't be used. The name was not changed." = "Dieser Name kann nicht verwendet werden. Der Name wurde nicht geändert.";

@@ -184,3 +184,5 @@
 "Skip" = "Skip";
 "Replaced items are moved to the Trash." = "Replaced items are moved to the Trash.";
 "Select All" = "Select All";
+"Names that begin with a dot are hidden. The name was not changed." = "Names that begin with a dot are hidden. The name was not changed.";
+"That name can't be used. The name was not changed." = "That name can't be used. The name was not changed.";

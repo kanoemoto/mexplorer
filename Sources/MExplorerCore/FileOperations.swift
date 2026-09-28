@@ -161,11 +161,42 @@ public enum FileOperations {
         return destination
     }
 
+    public enum RenameError: Error, Equatable {
+        /// 빈 이름, ".", "..", "/"가 든 이름. "/"가 들어가면 이름 바꾸기가 아니라 다른 폴더로의 이동이 된다.
+        case invalidName
+        /// 보이던 항목이 점으로 시작하는 이름이 되어 숨김 처리될 경우.
+        /// 확장자 앞부분만 선택된 채 지우고 엔터를 치면 ".txt"가 되어 파일이 사라진 것처럼 보였다.
+        case wouldBecomeHidden
+    }
+
+    /// 이름 바꾸기 전에 새 이름을 검사한다. 문제가 없으면 nil.
+    public static func renameProblem(from oldName: String, to newName: String) -> RenameError? {
+        if newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || newName == "." || newName == ".." || newName.contains("/") {
+            return .invalidName
+        }
+        if newName.hasPrefix("."), !oldName.hasPrefix(".") { return .wouldBecomeHidden }
+        return nil
+    }
+
     @discardableResult
     public static func rename(_ url: URL, to newName: String) throws -> URL {
+        if let problem = renameProblem(from: url.lastPathComponent, to: newName) { throw problem }
         let destination = url.deletingLastPathComponent().appendingPathComponent(newName)
         guard destination != url else { return url }
         try FileManager.default.moveItem(at: url, to: destination)
         return destination
+    }
+
+    /// 여러 항목의 이름을 한꺼번에 바꾼다. 이름을 먼저 전부 검사해, 하나라도 문제가 있으면
+    /// 아무것도 바꾸지 않고 던진다 — 중간에 멈춰 일부만 바뀐 채 남지 않게.
+    public static func renameAll(_ renames: [(url: URL, newName: String)]) throws {
+        let changes = renames.filter { $0.newName != $0.url.lastPathComponent }
+        for change in changes {
+            if let problem = renameProblem(from: change.url.lastPathComponent, to: change.newName) { throw problem }
+        }
+        for change in changes {
+            try rename(change.url, to: change.newName)
+        }
     }
 }

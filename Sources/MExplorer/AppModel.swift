@@ -530,9 +530,7 @@ final class AppModel {
         let names = sources.map(\.lastPathComponent)
         let newNames = BatchRename.newNames(for: names, options: options)
         runOperation {
-            for (url, newName) in zip(sources, newNames) where newName != url.lastPathComponent {
-                try FileOperations.rename(url, to: newName)
-            }
+            try FileOperations.renameAll(zip(sources, newNames).map { (url: $0, newName: $1) })
         }
     }
 
@@ -800,22 +798,35 @@ final class AppModel {
         isBusy = true
         Task.detached(priority: .userInitiated) {
             let failure: String?
+            let renameError: FileOperations.RenameError?
             do {
                 try work()
                 failure = nil
+                renameError = nil
+            } catch let error as FileOperations.RenameError {
+                failure = nil
+                renameError = error
             } catch {
                 failure = error.localizedDescription
+                renameError = nil
             }
             await MainActor.run {
                 self.isBusy = false
-                if let failure {
-                    self.alertMessage = failure
+                // 이름 검증 오류는 Core에 문구가 없으므로 여기서 번역한다(L은 메인 액터 전용).
+                let message = renameError.map { error in
+                    switch error {
+                    case .wouldBecomeHidden: L("Names that begin with a dot are hidden. The name was not changed.")
+                    case .invalidName: L("That name can't be used. The name was not changed.")
+                    }
+                } ?? failure
+                if let message {
+                    self.alertMessage = message
                 } else if SettingsStore.shared.soundEffects {
                     NSSound(named: "Pop")?.play()
                 }
                 self.leftPane.refresh()
                 self.rightPane.refresh()
-                if failure == nil { onSuccess?() }
+                if message == nil { onSuccess?() }
             }
         }
     }
