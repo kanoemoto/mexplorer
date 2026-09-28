@@ -186,3 +186,6 @@
 "Select All" = "Alle auswählen";
 "Names that begin with a dot are hidden. The name was not changed." = "Namen, die mit einem Punkt beginnen, sind ausgeblendet. Der Name wurde nicht geändert.";
 "That name can't be used. The name was not changed." = "Dieser Name kann nicht verwendet werden. Der Name wurde nicht geändert.";
+"Use “%@” as the name?" = "„%@“ als Namen verwenden?";
+"Use Name" = "Namen verwenden";
+"Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "Namen, die mit einem Punkt beginnen, sind ausgeblendet. Das Objekt erscheint nur in der Liste, wenn ausgeblendete Dateien angezeigt werden.";

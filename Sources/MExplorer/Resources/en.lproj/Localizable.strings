@@ -186,3 +186,6 @@
 "Select All" = "Select All";
 "Names that begin with a dot are hidden. The name was not changed." = "Names that begin with a dot are hidden. The name was not changed.";
 "That name can't be used. The name was not changed." = "That name can't be used. The name was not changed.";
+"Use “%@” as the name?" = "Use “%@” as the name?";
+"Use Name" = "Use Name";
+"Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown.";

@@ -186,3 +186,6 @@
 "Select All" = "すべてを選択";
 "Names that begin with a dot are hidden. The name was not changed." = "ドット(.)で始まる名前は非表示になります。名前は変更されていません。";
 "That name can't be used. The name was not changed." = "この名前は使用できません。名前は変更されていません。";
+"Use “%@” as the name?" = "名前を“%@”にしますか?";
+"Use Name" = "この名前を使用";
+"Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "ドット(.)で始まる名前は非表示になります。隠しファイルを表示しないと一覧に表示されません。";

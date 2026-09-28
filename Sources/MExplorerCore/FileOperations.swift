@@ -170,6 +170,7 @@ public enum FileOperations {
     }
 
     /// 이름 바꾸기 전에 새 이름을 검사한다. 문제가 없으면 nil.
+    /// `.wouldBecomeHidden`은 사용자가 확인하면 진행할 수 있다(`.env` 만들기 등) — `rename(allowHidden:)`.
     public static func renameProblem(from oldName: String, to newName: String) -> RenameError? {
         if newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || newName == "." || newName == ".." || newName.contains("/") {
@@ -180,8 +181,12 @@ public enum FileOperations {
     }
 
     @discardableResult
-    public static func rename(_ url: URL, to newName: String) throws -> URL {
-        if let problem = renameProblem(from: url.lastPathComponent, to: newName) { throw problem }
+    public static func rename(_ url: URL, to newName: String, allowHidden: Bool = false) throws -> URL {
+        switch renameProblem(from: url.lastPathComponent, to: newName) {
+        case nil: break
+        case .wouldBecomeHidden where allowHidden: break
+        case let problem?: throw problem
+        }
         let destination = url.deletingLastPathComponent().appendingPathComponent(newName)
         guard destination != url else { return url }
         try FileManager.default.moveItem(at: url, to: destination)

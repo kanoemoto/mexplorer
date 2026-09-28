@@ -534,15 +534,49 @@ final class AppModel {
         }
     }
 
-    func rename(_ url: URL, to newName: String) {
+    func rename(_ url: URL, to newName: String, allowHidden: Bool = false) {
+        if !allowHidden,
+           FileOperations.renameProblem(from: url.lastPathComponent, to: newName) == .wouldBecomeHidden {
+            confirmHiddenRename(url, to: newName)
+            return
+        }
         let newURL = url.deletingLastPathComponent().appendingPathComponent(newName)
         runOperation {
-            try FileOperations.rename(url, to: newName)
+            try FileOperations.rename(url, to: newName, allowHidden: allowHidden)
         } onSuccess: {
             // 성공했을 때만 바뀐 이름으로 선택을 잇는다 — 실패하면 원래 URL에 남는다(스펙 §6).
             for pane in [self.leftPane, self.rightPane] where pane.selection.contains(url) {
                 pane.selection = [newURL]
             }
+        }
+    }
+
+    /// 보이던 항목을 점 이름으로 바꾸기 전에 묻는다(Finder와 같은 확인).
+    /// SwiftUI `confirmationDialog`가 아니라 NSAlert인 이유: 기본 버튼(Return)을 **취소**로 둬야 한다.
+    /// 확장자 앞부분을 지우고 Return을 친 사람이 대화상자에도 Return을 치면 그대로 숨겨졌다(실측).
+    private func confirmHiddenRename(_ url: URL, to newName: String) {
+        let alert = NSAlert()
+        alert.messageText = L("Use “%@” as the name?", newName)
+        alert.informativeText = L("Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown.")
+        // NSAlert는 "Cancel" 제목 버튼에 Return 대신 Escape를 준다 — 그러면 Return이 아무 일도 안 한다(실측).
+        // 버튼 하나에 키는 하나뿐이라, Return은 취소 버튼에 걸고 Escape는 떠 있는 동안만 가로채 취소로 보낸다.
+        let cancel = alert.addButton(withTitle: L("Cancel"))
+        cancel.keyEquivalent = "\r"
+        alert.addButton(withTitle: L("Use Name"))
+        let escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53, event.window === alert.window else { return event }
+            cancel.performClick(nil)
+            return nil
+        }
+        let handle: (NSApplication.ModalResponse) -> Void = { response in
+            if let escape { NSEvent.removeMonitor(escape) }
+            guard response == .alertSecondButtonReturn else { return }
+            self.rename(url, to: newName, allowHidden: true)
+        }
+        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            alert.beginSheetModal(for: window, completionHandler: handle)
+        } else {
+            handle(alert.runModal())
         }
     }
 

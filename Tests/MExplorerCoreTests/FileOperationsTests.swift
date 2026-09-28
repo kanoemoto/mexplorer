@@ -105,6 +105,22 @@ final class FileOperationsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
 
+    /// 사용자가 확인하면 보이던 파일도 점 이름으로 바꿀 수 있다 (env.example 복제본 → .env).
+    func testRenameToDotNameWhenAllowed() throws {
+        let source = try makeFile("env copy.example", in: workDir)
+        let renamed = try FileOperations.rename(source, to: ".env", allowHidden: true)
+        XCTAssertEqual(renamed.lastPathComponent, ".env")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: renamed.path))
+    }
+
+    func testAllowHiddenStillRejectsInvalidNames() throws {
+        let source = try makeFile("a.txt", in: workDir)
+        XCTAssertThrowsError(try FileOperations.rename(source, to: "../.env", allowHidden: true)) { error in
+            XCTAssertEqual(error as? FileOperations.RenameError, .invalidName)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
     func testRenameAllowsDotNameWhenAlreadyHidden() throws {
         let source = try makeFile(".env", in: workDir)
         let renamed = try FileOperations.rename(source, to: ".env.local")
