@@ -160,13 +160,13 @@ struct ContentView: View {
         // 지금 보고 있는(활성 패인의) 폴더 이름. 창 제목(`navigationTitle`)이 아니라
         // 툴바 항목이다 — 네이티브 크롬 전환 때 창 제목을 비운 것을 되돌리지 않으려는 것이고,
         // 제목으로 넣으면 Dock·창 메뉴에 뜨는 창 이름까지 같이 바뀐다.
-        ToolbarItem(placement: .navigation) {
-            Text(activeFolderName)
-                .font(.headline)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .foregroundStyle(.primary)
-                .help(activeFolderName)
+        // macOS 26은 같은 자리(.navigation)의 항목을 유리 캡슐 하나로 묶는다 — 이름이 버튼 캡슐 안에
+        // 들어가 한쪽으로 쏠려 보였다. 이름에는 공유 배경을 끄고 버튼 캡슐 밖에 따로 둔다.
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .navigation) { activeFolderTitle }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) { activeFolderTitle }
         }
         ToolbarItemGroup {
             Button { model.activePane.refresh() } label: {
@@ -197,6 +197,16 @@ struct ContentView: View {
                 Image(systemName: "sidebar.right")
             }.help(L("Toggle Preview"))
         }
+    }
+
+    private var activeFolderTitle: some View {
+        Text(activeFolderName)
+            .font(.headline)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .foregroundStyle(.primary)
+            .padding(.leading, 4)
+            .help(activeFolderName)
     }
 
     /// 툴바에 띄울 이름. 검색·태그 결과면 실제 디렉토리가 아니므로 그 제목을 쓰고,
