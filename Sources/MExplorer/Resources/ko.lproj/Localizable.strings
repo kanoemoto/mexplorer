@@ -189,3 +189,16 @@
 "Use “%@” as the name?" = "이름을 “%@”(으)로 할까요?";
 "Use Name" = "이 이름 사용";
 "Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "점(.)으로 시작하는 이름은 숨김 파일이 됩니다. 숨김 파일 보기를 켜야 목록에 보입니다.";
+"A folder can't be copied or moved into itself." = "폴더를 자기 자신 안으로 복사하거나 이동할 수 없습니다.";
+"%1$d of %2$d items could not be moved." = "%2$d개 중 %1$d개를 이동하지 못했습니다.";
+"%1$d of %2$d items could not be copied." = "%2$d개 중 %1$d개를 복사하지 못했습니다.";
+"Copied, but the original could not be removed: %@" = "복사는 됐지만 원본을 지우지 못했습니다: %@";
+"…and %d more" = "…외 %d개";
+"The remaining items were not processed." = "나머지 항목은 처리하지 않았습니다.";
+"Move %d items here?" = "%d개 항목을 여기로 이동할까요?";
+"Move" = "이동";
+"Waiting (%d)" = "대기 중 (%d)";
+"Move %1$d items → %2$@" = "이동 %1$d개 → %2$@";
+"Copy %1$d items → %2$@" = "복사 %1$d개 → %2$@";
+"Remove from Queue" = "대기열에서 빼기";
+"Can't write to “%@”. Nothing was copied or moved." = "“%@”에 쓸 수 없습니다. 아무것도 복사하거나 이동하지 않았습니다.";

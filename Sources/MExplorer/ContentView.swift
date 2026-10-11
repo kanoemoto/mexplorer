@@ -44,14 +44,16 @@ struct ContentView: View {
             Text(model.alertMessage ?? "")
         }
         .confirmationDialog(
-            L("Copy %d items here?", model.pendingDrop?.sources.count ?? 0),
+            model.pendingDrop?.move == true
+                ? L("Move %d items here?", model.pendingDrop?.sources.count ?? 0)
+                : L("Copy %d items here?", model.pendingDrop?.sources.count ?? 0),
             isPresented: Binding(
                 get: { model.pendingDrop != nil },
                 set: { if !$0 { model.cancelPendingDrop() } }
             ),
             titleVisibility: .visible
         ) {
-            Button(L("Copy")) { model.confirmPendingDrop() }
+            Button(model.pendingDrop?.move == true ? L("Move") : L("Copy")) { model.confirmPendingDrop() }
             Button(L("Cancel"), role: .cancel) { model.cancelPendingDrop() }
         }
         .confirmationDialog(
@@ -87,7 +89,9 @@ struct ContentView: View {
         }
         .overlay(alignment: .bottom) {
             if let transfer = model.transfer {
-                TransferProgressView(transfer: transfer) { model.cancelTransfer() }
+                TransferProgressView(transfer: transfer,
+                                     onCancel: { model.cancelTransfer() },
+                                     onRemoveQueued: { model.cancelQueuedTransfer(id: $0) })
                     .padding(.bottom, 28)
             }
         }

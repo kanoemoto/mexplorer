@@ -86,6 +86,9 @@ public enum FileCopier {
         var current: Int64 = 0
         var lastReported: Int64 = 0
         var cancelled = false
+        /// 오류 단계(COPYFILE_ERR)에서 본 errno. copyfile은 콜백이 그만두면 errno를
+        /// ECANCELED로 바꿔 버리므로 진짜 원인은 여기에 남겨 둔다.
+        var errorCode: Int32 = 0
 
         init(step: Int64, shouldCancel: @escaping () -> Bool,
              onProgress: @escaping (Int64) -> Void) {
@@ -107,6 +110,13 @@ public enum FileCopier {
         let context = Unmanaged<Context>.fromOpaque(contextPointer).takeUnretainedValue()
         if context.shouldCancel() {
             context.cancelled = true
+            return COPYFILE_QUIT
+        }
+        // 오류 단계에서 CONTINUE를 돌려주면 copyfile은 실패한 쓰기를 **다시 시도**한다 —
+        // 디스크가 가득 찬 볼륨에서 write → 실패 → 재시도를 끝없이 돌며 멈췄다(실측).
+        // 원인을 적어 두고 그만둔다.
+        if stage == COPYFILE_ERR {
+            context.errorCode = errno
             return COPYFILE_QUIT
         }
         func copiedBytes() -> Int64 {
@@ -148,7 +158,7 @@ public enum FileCopier {
         let result = copyfile(source.path, destination.path, state, flags)
 
         guard result == 0 else {
-            let code = errno
+            let code = context.errorCode != 0 ? context.errorCode : errno
             // 취소했든 실패했든 반쪽짜리 대상을 남기지 않는다.
             try? FileManager.default.removeItem(at: destination)
             if context.cancelled { throw CancellationError() }

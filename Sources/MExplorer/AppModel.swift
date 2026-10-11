@@ -10,6 +10,22 @@ enum PaneSide {
 struct PendingDrop {
     let sources: [URL]
     let destination: URL
+    let move: Bool
+}
+
+/// 대기열의 이동·복사 작업 하나. 이름 충돌 정책은 요청할 때 정해 둔다.
+struct TransferJob: Identifiable, Sendable {
+    let id = UUID()
+    let sources: [URL]
+    let destination: URL
+    let move: Bool
+    let resolution: ConflictResolution
+    let control = TransferControl()
+}
+
+/// 다른 볼륨 이동에서 복사는 됐는데 원본을 지우지 못했다. 보고 문구가 달라야 해서 따로 둔다.
+struct SourceRemovalFailed: Error {
+    let reason: String
 }
 
 /// 이름이 겹쳐 사용자의 결정을 기다리는 복사/이동.
@@ -48,9 +64,28 @@ struct TransferProgress {
     var index: Int
     var count: Int
     var currentName: String
+    /// 대상 폴더 이름(패널 제목줄)
+    var destinationName: String
+    /// 기다리는 작업들. 패널이 한 줄씩 보여 주고 ×로 뺄 수 있다.
+    var queued: [QueuedTransferSummary]
 
     var fraction: Double {
         totalBytes > 0 ? min(1, Double(copiedBytes) / Double(totalBytes)) : 0
+    }
+}
+
+/// 진행 패널의 대기 목록 한 줄.
+struct QueuedTransferSummary: Identifiable {
+    let id: UUID
+    let isMove: Bool
+    let count: Int
+    let destinationName: String
+
+    init(_ job: TransferJob) {
+        id = job.id
+        isMove = job.move
+        count = job.sources.count
+        destinationName = job.destination.lastPathComponent
     }
 }
 
@@ -101,7 +136,8 @@ final class AppModel {
     var pendingDrop: PendingDrop?
     var pendingTransfer: PendingTransfer?
     var transfer: TransferProgress?
-    private var transferControl: TransferControl?
+    /// 실행 중인 작업과 기다리는 작업. 진행 패널이 대기 목록을 보여 준다.
+    private(set) var transferQueue = TransferQueue<TransferJob>()
     /// 최초 실행 시 권한 설정 시트 표시 (닫으면 다시 뜨지 않음, 메뉴에서 재호출 가능)
     var showPermissionSetup: Bool
 
@@ -338,12 +374,25 @@ final class AppModel {
         performTransfer(sources: sources, to: inactivePane.url, move: move)
     }
 
+    /// 실행 중인 작업을 취소한다. 대기 중인 작업은 그대로 이어서 실행된다.
     func cancelTransfer() {
-        transferControl?.cancel()
+        transferQueue.current?.control.cancel()
     }
 
-    /// 이름이 겹치면 먼저 묻고, 아니면 바로 옮긴다.
+    /// 대기 중인 작업 하나를 뺀다.
+    func cancelQueuedTransfer(id: UUID) {
+        transferQueue.remove(id: id)
+        transfer?.queued = transferQueue.waiting.map(QueuedTransferSummary.init)
+    }
+
+    /// 이름이 겹치면 먼저 묻고, 아니면 바로 대기열에 넣는다.
     private func performTransfer(sources: [URL], to destination: URL, move: Bool) {
+        // 폴더를 자기 자신이나 자기 하위로 넣는 것은 드롭만이 아니라 모든 경로에서 막는다.
+        // (그대로 두면 복사는 끝없이 깊어지고, 이동은 FileManager 오류로 끝난다.)
+        if sources.contains(where: { Self.isSameOrAncestor($0, of: destination) }) {
+            alertMessage = L("A folder can't be copied or moved into itself.")
+            return
+        }
         let conflicts = FileOperations.conflicts(for: sources, in: destination)
         guard SettingsStore.shared.confirmOverwrite, !conflicts.isEmpty else {
             runTransfer(sources: sources, to: destination, move: move, resolution: .keepBoth)
@@ -351,6 +400,11 @@ final class AppModel {
         }
         pendingTransfer = PendingTransfer(sources: sources, destination: destination,
                                           move: move, conflicts: conflicts)
+    }
+
+    private static func isSameOrAncestor(_ source: URL, of destination: URL) -> Bool {
+        source.standardizedFileURL.pathComponents == destination.standardizedFileURL.pathComponents
+            || FileTree.isDescendant(destination, of: source)
     }
 
     func resolvePendingTransfer(_ resolution: ConflictResolution) {
@@ -364,56 +418,122 @@ final class AppModel {
         pendingTransfer = nil
     }
 
-    /// 진행 표시와 함께 복사/이동.
-    /// 같은 볼륨이면 clonefile/rename으로 즉시 끝나므로 기존 빠른 경로를 그대로 쓰고,
-    /// 다른 볼륨일 때만 copyfile로 바이트 단위 진행을 받는다.
+    /// 대기열에 넣는다. 실행 중인 작업이 없으면 바로 시작한다.
     private func runTransfer(sources: [URL], to destination: URL, move: Bool,
                              resolution: ConflictResolution) {
-        let control = TransferControl()
-        transferControl = control
-        transfer = TransferProgress(isMove: move, totalBytes: 0, copiedBytes: 0,
-                                    index: 0, count: sources.count, currentName: "")
-        Task.detached(priority: .userInitiated) {
-            let sizes = sources.map { Self.itemSize($0) }
-            let total = sizes.reduce(0, +)
-            await MainActor.run { self.transfer?.totalBytes = total }
-            // 전체의 0.5%마다(최소 4MiB) 갱신해 메인 액터로 너무 자주 넘어가지 않게 한다.
-            let step = max(FileCopier.defaultProgressStep, total / 200)
+        let job = TransferJob(sources: sources, destination: destination, move: move, resolution: resolution)
+        if transferQueue.enqueue(job) {
+            start(job)
+        } else {
+            transfer?.queued = transferQueue.waiting.map(QueuedTransferSummary.init)
+        }
+    }
 
-            var copied: Int64 = 0
-            var failure: String?
-            for (i, source) in sources.enumerated() {
-                if control.isCancelled { break }
+    /// 작업 하나를 진행 표시와 함께 실행한다.
+    /// 같은 볼륨이면 clonefile/rename으로 즉시 끝나므로 기존 빠른 경로를 그대로 쓰고,
+    /// 다른 볼륨일 때만 copyfile로 바이트 단위 진행을 받는다.
+    /// 항목 하나가 실패하면 기록하고 계속한다. 나머지도 모두 실패할 오류(디스크 부족·대상 사라짐)에서만 멈춘다.
+    private func start(_ job: TransferJob) {
+        let sources = job.sources, destination = job.destination, move = job.move
+        let resolution = job.resolution, control = job.control
+        transfer = TransferProgress(isMove: move, totalBytes: 0, copiedBytes: 0,
+                                    index: 0, count: sources.count, currentName: "",
+                                    destinationName: destination.lastPathComponent,
+                                    queued: transferQueue.waiting.map(QueuedTransferSummary.init))
+        Task.detached(priority: .userInitiated) {
+            var failures: [(name: String, error: Error)] = []
+            var stoppedEarly = false
+            // 대상 폴더에 쓸 수 없으면 항목마다 같은 오류가 날 뿐이다 — 시작 전에 한 번만 알린다.
+            // 항목 실패 보고("3개 중 1개…")로 보내면 대상 폴더가 항목처럼 보여 틀린 말이 된다.
+            let writable = FileManager.default.isWritableFile(atPath: destination.path)
+            if !writable {
                 await MainActor.run {
-                    self.transfer?.index = i + 1
-                    self.transfer?.currentName = source.lastPathComponent
+                    self.appendAlert(L("Can't write to “%@”. Nothing was copied or moved.",
+                                       destination.lastPathComponent))
                 }
-                let base = copied
-                do {
-                    try Self.transferOne(source, to: destination, move: move,
-                                         resolution: resolution,
-                                         control: control, progressStep: step) { bytes in
-                        Task { @MainActor in self.transfer?.copiedBytes = base + bytes }
+            } else {
+                let sizes = sources.map { Self.itemSize($0) }
+                let total = sizes.reduce(0, +)
+                await MainActor.run { self.transfer?.totalBytes = total }
+                // 전체의 0.5%마다(최소 4MiB) 갱신해 메인 액터로 너무 자주 넘어가지 않게 한다.
+                let step = max(FileCopier.defaultProgressStep, total / 200)
+
+                var copied: Int64 = 0
+                for (i, source) in sources.enumerated() {
+                    if control.isCancelled { break }
+                    await MainActor.run {
+                        self.transfer?.index = i + 1
+                        self.transfer?.currentName = source.lastPathComponent
                     }
-                } catch is CancellationError {
-                    break
-                } catch {
-                    failure = error.localizedDescription
-                    break
+                    let base = copied
+                    do {
+                        try Self.transferOne(source, to: destination, move: move,
+                                             resolution: resolution,
+                                             control: control, progressStep: step) { bytes in
+                            Task { @MainActor in self.transfer?.copiedBytes = base + bytes }
+                        }
+                    } catch is CancellationError {
+                        break
+                    } catch {
+                        failures.append((source.lastPathComponent, error))
+                        let destinationExists = FileManager.default.fileExists(atPath: destination.path)
+                        if TransferFailure.isFatal(error, destinationExists: destinationExists) {
+                            stoppedEarly = i < sources.count - 1
+                            break
+                        }
+                    }
+                    copied += sizes[i]
+                    let progressValue = copied
+                    await MainActor.run { self.transfer?.copiedBytes = progressValue }
                 }
-                copied += sizes[i]
-                let progressValue = copied
-                await MainActor.run { self.transfer?.copiedBytes = progressValue }
             }
-            let finalFailure = failure
+            let report = failures
+            let stopped = stoppedEarly
             await MainActor.run {
-                self.transfer = nil
-                self.transferControl = nil
-                if let finalFailure { self.alertMessage = finalFailure }
-                else if SettingsStore.shared.soundEffects { NSSound(named: "Pop")?.play() }
+                if !report.isEmpty {
+                    self.appendAlert(self.failureReport(report, total: sources.count,
+                                                        move: move, stoppedEarly: stopped))
+                } else if SettingsStore.shared.soundEffects, !control.isCancelled {
+                    NSSound(named: "Pop")?.play()
+                }
                 self.leftPane.refresh()
                 self.rightPane.refresh()
+                if let next = self.transferQueue.finishCurrent() {
+                    self.start(next)
+                } else {
+                    self.transfer = nil
+                }
             }
+        }
+    }
+
+    /// "3개 중 1개를 복사하지 못했습니다" + 항목별 이유(최대 10개).
+    private func failureReport(_ failures: [(name: String, error: Error)], total: Int,
+                               move: Bool, stoppedEarly: Bool) -> String {
+        let limit = 10
+        var lines = [move ? L("%1$d of %2$d items could not be moved.", failures.count, total)
+                          : L("%1$d of %2$d items could not be copied.", failures.count, total)]
+        for failure in failures.prefix(limit) {
+            let reason = (failure.error as? SourceRemovalFailed).map {
+                L("Copied, but the original could not be removed: %@", $0.reason)
+            } ?? failure.error.localizedDescription
+            lines.append("• \(failure.name) — \(reason)")
+        }
+        if failures.count > limit {
+            lines.append(L("…and %d more", failures.count - limit))
+        }
+        if stoppedEarly {
+            lines.append(L("The remaining items were not processed."))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 알림이 이미 떠 있으면 덮어쓰지 않고 뒤에 잇는다(대기열의 여러 작업이 실패한 경우).
+    private func appendAlert(_ message: String) {
+        if let existing = alertMessage {
+            alertMessage = existing + "\n\n" + message
+        } else {
+            alertMessage = message
         }
     }
 
@@ -440,7 +560,11 @@ final class AppModel {
         guard written != nil else { return }
         // 볼륨이 다른 이동은 복사가 끝난 뒤 원본을 지운다.
         if move {
-            try FileManager.default.removeItem(at: source)
+            do {
+                try FileManager.default.removeItem(at: source)
+            } catch {
+                throw SourceRemovalFailed(reason: error.localizedDescription)
+            }
         }
     }
 
@@ -450,15 +574,16 @@ final class AppModel {
         return Int64(values?.fileSize ?? 0)
     }
 
-    /// 드래그&드롭: 해당 패인의 현재 디렉토리로 복사
-    func drop(urls: [URL], to side: PaneSide) -> Bool {
+    /// 드래그&드롭: 해당 패인의 현재 디렉토리로 복사·이동
+    func drop(urls: [URL], to side: PaneSide, move: Bool) -> Bool {
         let target = pane(for: side)
         guard target.virtualTitle == nil else { return false }
-        return drop(urls: urls, destination: target.url)
+        return drop(urls: urls, destination: target.url, move: move)
     }
 
-    /// 드래그&드롭: 지정한 폴더로 복사. 목록의 폴더 행 위에 놓았을 때 쓴다.
-    func drop(urls: [URL], destination: URL) -> Bool {
+    /// 드래그&드롭: 지정한 폴더로 복사·이동. 목록의 폴더 행 위에 놓았을 때 쓴다.
+    /// 복사인지 이동인지는 `DropOperation.resolve`로 목록이 정해 넘긴다(Finder 규칙).
+    func drop(urls: [URL], destination: URL, move: Bool) -> Bool {
         guard DropTarget.isValid(sources: urls, destination: destination) else { return false }
         // 일부만 이미 그 폴더에 있는 경우는 유효하다 — 그 항목만 걸러내고 나머지를 옮긴다.
         let sources = urls.filter {
@@ -466,25 +591,21 @@ final class AppModel {
         }
         guard !sources.isEmpty else { return false }
         if SettingsStore.shared.confirmDrops {
-            pendingDrop = PendingDrop(sources: sources, destination: destination)
+            pendingDrop = PendingDrop(sources: sources, destination: destination, move: move)
         } else {
-            performCopy(sources: sources, to: destination)
+            performTransfer(sources: sources, to: destination, move: move)
         }
         return true
     }
 
     func confirmPendingDrop() {
         guard let drop = pendingDrop else { return }
-        performCopy(sources: drop.sources, to: drop.destination)
         pendingDrop = nil
+        performTransfer(sources: drop.sources, to: drop.destination, move: drop.move)
     }
 
     func cancelPendingDrop() {
         pendingDrop = nil
-    }
-
-    private func performCopy(sources: [URL], to destination: URL) {
-        performTransfer(sources: sources, to: destination, move: false)
     }
 
     func trashSelection() {

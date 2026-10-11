@@ -189,3 +189,16 @@
 "Use “%@” as the name?" = "Use “%@” as the name?";
 "Use Name" = "Use Name";
 "Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown.";
+"A folder can't be copied or moved into itself." = "A folder can't be copied or moved into itself.";
+"%1$d of %2$d items could not be moved." = "%1$d of %2$d items could not be moved.";
+"%1$d of %2$d items could not be copied." = "%1$d of %2$d items could not be copied.";
+"Copied, but the original could not be removed: %@" = "Copied, but the original could not be removed: %@";
+"…and %d more" = "…and %d more";
+"The remaining items were not processed." = "The remaining items were not processed.";
+"Move %d items here?" = "Move %d items here?";
+"Move" = "Move";
+"Waiting (%d)" = "Waiting (%d)";
+"Move %1$d items → %2$@" = "Move %1$d items → %2$@";
+"Copy %1$d items → %2$@" = "Copy %1$d items → %2$@";
+"Remove from Queue" = "Remove from Queue";
+"Can't write to “%@”. Nothing was copied or moved." = "Can't write to “%@”. Nothing was copied or moved.";

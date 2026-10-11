@@ -189,3 +189,16 @@
 "Use “%@” as the name?" = "名前を“%@”にしますか?";
 "Use Name" = "この名前を使用";
 "Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "ドット(.)で始まる名前は非表示になります。隠しファイルを表示しないと一覧に表示されません。";
+"A folder can't be copied or moved into itself." = "フォルダをそのフォルダ自身の中にコピーまたは移動することはできません。";
+"%1$d of %2$d items could not be moved." = "%2$d項目中%1$d項目を移動できませんでした。";
+"%1$d of %2$d items could not be copied." = "%2$d項目中%1$d項目をコピーできませんでした。";
+"Copied, but the original could not be removed: %@" = "コピーしましたが、元の項目を削除できませんでした: %@";
+"…and %d more" = "…ほか%d項目";
+"The remaining items were not processed." = "残りの項目は処理されていません。";
+"Move %d items here?" = "%d項目をここに移動しますか?";
+"Move" = "移動";
+"Waiting (%d)" = "待機中 (%d)";
+"Move %1$d items → %2$@" = "移動 %1$d項目 → %2$@";
+"Copy %1$d items → %2$@" = "コピー %1$d項目 → %2$@";
+"Remove from Queue" = "待機列から削除";
+"Can't write to “%@”. Nothing was copied or moved." = "“%@”に書き込めません。何もコピー・移動されていません。";

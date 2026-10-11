@@ -20,6 +20,8 @@ final class FileListController: NSObject {
     private var lastItems: [FileItem] = []
     private var lastChildren: [URL: [FileItem]] = [:]
     private var lastExpanded = Set<URL>()
+    /// 지금 드래그의 URL(드래그 하나 동안 pasteboard changeCount가 같다).
+    private var droppedURLCache: (changeCount: Int, urls: [URL])?
     private var lastSortOrder: [KeyPathComparator<FileItem>] = []
     /// 마지막으로 뷰에 반영한 선택. 모델 쪽에서 바꾼 선택(⌘A·이름 변경 후·이동)을
     /// 사용자 클릭과 구분해 후속 처리를 한 번만 알리는 데 쓴다.
@@ -480,28 +482,50 @@ extension FileListController: NSOutlineViewDataSource {
                                                     options: [.urlReadingFileURLsOnly: true]) else { return [] }
         if let node = item as? FileNode, node.item.isDirectory, index == NSOutlineViewDropOnItemIndex {
             // 자기 위·자기 안쪽·이미 그 폴더에 있는 것만인 조합은 받지 않는다(Core 규칙)
-            guard DropTarget.isValid(sources: droppedURLs(info), destination: node.item.url) else { return [] }
-            return .copy
+            let urls = droppedURLs(info)
+            guard DropTarget.isValid(sources: urls, destination: node.item.url) else { return [] }
+            return dragOperation(info, sources: urls, destination: node.item.url)
         }
-        // 같은 목록에서 끌어 자기 디렉토리에 놓는 건 의미 없다
-        if let source = info.draggingSource as? NSOutlineView, source === outlineView { return [] }
+        // 이미 이 폴더에 있는 것만 끌어 놓는 건 의미 없다(같은 목록의 최상위 항목 등).
+        // 펼친 폴더 안의 항목을 빈 곳에 놓는 것은 현재 폴더로의 이동이라 받는다.
+        let urls = droppedURLs(info)
+        guard pane.virtualTitle == nil, DropTarget.isValid(sources: urls, destination: pane.url) else { return [] }
         outlineView.setDropItem(nil, dropChildIndex: NSOutlineViewDropOnItemIndex)
-        return .copy
+        return dragOperation(info, sources: urls, destination: pane.url)
     }
 
     func outlineView(_ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo,
                      item: Any?, childIndex index: Int) -> Bool {
         let urls = droppedURLs(info)
         guard !urls.isEmpty else { return false }
+        let destination = (item as? FileNode).flatMap { $0.item.isDirectory ? $0.item.url : nil } ?? pane.url
+        let move = dragOperation(info, sources: urls, destination: destination) == .move
         if let node = item as? FileNode, node.item.isDirectory {
-            return model.drop(urls: urls, destination: node.item.url)
+            return model.drop(urls: urls, destination: node.item.url, move: move)
         }
-        return model.drop(urls: urls, to: side)
+        return model.drop(urls: urls, to: side, move: move)
     }
 
+    /// 복사인지 이동인지(Finder 규칙, `DropOperation`). 커서의 `+` 표시도 이 값으로 정해진다.
+    /// 끌어온 쪽이 이동을 허락하지 않으면(다른 앱 등) 복사로 떨어진다.
+    private func dragOperation(_ info: NSDraggingInfo, sources: [URL], destination: URL) -> NSDragOperation {
+        let flags = NSEvent.modifierFlags
+        let allSameVolume = !sources.isEmpty && sources.allSatisfy { VolumeService.isSameVolume($0, destination) }
+        let wanted = DropOperation.resolve(allSameVolume: allSameVolume,
+                                           option: flags.contains(.option), command: flags.contains(.command))
+        let allowed = info.draggingSourceOperationMask
+        if wanted == .move, allowed.contains(.move) || allowed.contains(.generic) { return .move }
+        return allowed.contains(.copy) ? .copy : []
+    }
+
+    /// 끌고 지나가는 동안 매 프레임 불리므로 같은 드래그(같은 changeCount)면 한 번만 읽는다.
     private func droppedURLs(_ info: NSDraggingInfo) -> [URL] {
-        (info.draggingPasteboard.readObjects(forClasses: [NSURL.self],
-                                             options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        let pasteboard = info.draggingPasteboard
+        if let cached = droppedURLCache, cached.changeCount == pasteboard.changeCount { return cached.urls }
+        let urls = (pasteboard.readObjects(forClasses: [NSURL.self],
+                                           options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        droppedURLCache = (pasteboard.changeCount, urls)
+        return urls
     }
 }
 

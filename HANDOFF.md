@@ -5,7 +5,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ---
 
-## 0. 현재 상태 (2026-09-30 기준)
+## 0. 현재 상태 (2026-10-11 기준)
 
 마지막으로 확인한 지점이다. 새 세션은 여기서부터 보면 된다.
 
@@ -16,7 +16,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 | 원격(`origin/main`) 대비 | 2026-09-28에 올림 — `git log origin/main..HEAD --oneline`로 확인 |
 | `VERSION` / 최신 태그 | 0.2.0 / `v0.2.0` (둘 다 원격에 있음) |
 | `/Applications` 설치본 | 테스트 채널 빌드. 정확한 값은 앱의 정보 창이나 `MEGitCommit`에서 확인 |
-| 테스트 | 108개 통과, 5개 언어 190키 일치 |
+| 테스트 | 120개 통과, 5개 언어 203키 일치 |
 
 숫자가 낡았을 수 있다. `./scripts/test-build.sh`를 한 번 돌리면 위 여섯 줄이 전부 다시 확인된다.
 
@@ -29,6 +29,8 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 - 이름 편집에서 확장자 앞부분을 지우고 엔터 → 점 파일로 숨겨지던 문제 수정. 점 이름은 확인 후 허용(4장).
 - 툴바 폴더 이름을 이동 버튼 캡슐 밖으로 분리(macOS 26 `sharedBackgroundVisibility(.hidden)`).
 - 목록 안 폴더 펼치기/접기(트리) — 설계는 `docs/superpowers/specs/2026-09-29-folder-expansion-design.md`(4장).
+- 이동·복사 보강: 드래그 이동(Finder 규칙), 실패해도 계속 후 보고, 대기열, copyfile 디스크 부족 멈춤 수정 —
+  설계는 `docs/superpowers/specs/2026-10-11-transfer-queue-design.md`(4장). 드래그 동작은 사용자 확인이 남았다.
 
 ### 다음 세션에서 먼저 할 만한 것
 1. 0.3.0을 끊을지 결정. `./scripts/release.sh minor --dry-run`은 2026-09-28에 전부 통과했다.
@@ -47,7 +49,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ```bash
 swift build                 # 개발 빌드
-swift test                  # 코어 로직 단위 테스트 (현재 108개, 전부 통과)
+swift test                  # 코어 로직 단위 테스트 (현재 120개, 전부 통과)
 swift run MExplorer         # 개발 실행
 ./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들(+ad-hoc 서명, 아이콘, 버전 주입)
 ./scripts/make-icon.sh      # Assets/AppIcon.png(1024²) → .icns 만 따로 (규격은 Assets/README.md)
@@ -309,6 +311,21 @@ docs/superpowers/specs/    # 설계·계획 문서
 - **작업 대상은 조상이 함께 선택된 항목을 뺀다**(`FileTree.removingDescendants`). `PaneModel.selectedURLs`,
   컨텍스트 메뉴(`contextMenuProvider`), 드래그(`pasteboardWriterForItem`) 세 곳이다. 메뉴의 압축·복제·복사는
   `selectedURLs`를 거치지 않고 메뉴가 받은 목록을 그대로 쓰므로 따로 걸러야 한다.
+- **copyfile 콜백은 오류 단계(`COPYFILE_ERR`)에서 `COPYFILE_CONTINUE`를 돌려주면 실패한 쓰기를 재시도한다.**
+  가득 찬 볼륨에서 write 실패 → syslog → 재시도를 끝없이 돌며 멈췄다(실측, `sample`로 확인). `FileCopier`는
+  그 단계에서 errno를 적어 두고 `COPYFILE_QUIT` — 그만두면 copyfile이 errno를 `ECANCELED`로 바꾸므로 원인은
+  콜백에서 잡아야 한다. 회귀 테스트는 4MB 디스크 이미지로 재현한다(`hdiutil`이 없으면 건너뜀).
+- **드래그 소스 마스크에 `.generic`을 빼지 말 것.** ⌘를 누르면 AppKit이 드래그 마스크를 `.generic`으로
+  좁힌다 — 소스 마스크가 `[.copy, .move]`뿐이면 교집합이 비어 ⌘ 드래그가 통째로 거부된다.
+- **복사/이동 판정은 `dragOperation` 한 곳에서.** `validateDrop`(커서 표시)과 `acceptDrop`(실행)이 같은 함수를
+  쓴다 — 둘이 다르면 `+` 없는 커서로 놓았는데 복사되는 식으로 어긋난다. `validateDrop`은 매 프레임 불리므로
+  URL은 pasteboard `changeCount`로 캐시한다.
+- **이동·복사 대기열: 취소는 현재 작업만, 대기 중인 것은 ×로 뺀다.** 대상 폴더 쓰기 가능 여부는 작업 시작 전에
+  한 번 본다(항목마다 같은 오류를 쌓지 않게). 실패 보고 알림은 덮어쓰지 않고 잇는다(`appendAlert`).
+- **합성 클릭이 mouseUp을 잃으면 메인 스레드가 NSTableView 추적 루프에 갇힌다.** 그 사이 백그라운드 작업의
+  `MainActor.run`도 기다리고, 키 입력(⌘A 등)도 처리되지 않아 "선택이 하나뿐인 채로 실행"처럼 엉뚱한 결과가
+  난다. 앱을 띄운 직후 첫 클릭에서 잘 생긴다. 클릭마다 `status`로 선택을 확인하고, 갇혔으면
+  `click <x> <y> 1 up`으로 mouseUp만 보내 풀 수 있다(`sample <pid>`에 `FileOutlineView.mouseDown`이 보이면 갇힌 것).
 - **System Events의 `every UI element of sheet 1`로 확인 창을 읽을 수 있다.** 이름 편집 확인 창은 창의 `AXSheet`로
   잡히고, 버튼은 `click button "…" of sheet 1 of front window`로 누를 수 있다. 확인 창을 닫은 직후 곧바로
   다음 클릭·키를 보내면 먹히지 않을 때가 있으니 1~2초 쉬고 보낼 것.

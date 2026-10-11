@@ -189,3 +189,16 @@
 "Use “%@” as the name?" = "„%@“ als Namen verwenden?";
 "Use Name" = "Namen verwenden";
 "Names that begin with a dot are hidden. The item won't appear in the list unless hidden files are shown." = "Namen, die mit einem Punkt beginnen, sind ausgeblendet. Das Objekt erscheint nur in der Liste, wenn ausgeblendete Dateien angezeigt werden.";
+"A folder can't be copied or moved into itself." = "Ein Ordner kann nicht in sich selbst kopiert oder bewegt werden.";
+"%1$d of %2$d items could not be moved." = "%1$d von %2$d Objekten konnten nicht bewegt werden.";
+"%1$d of %2$d items could not be copied." = "%1$d von %2$d Objekten konnten nicht kopiert werden.";
+"Copied, but the original could not be removed: %@" = "Kopiert, aber das Original konnte nicht entfernt werden: %@";
+"…and %d more" = "…und %d weitere";
+"The remaining items were not processed." = "Die übrigen Objekte wurden nicht verarbeitet.";
+"Move %d items here?" = "%d Objekte hierher bewegen?";
+"Move" = "Bewegen";
+"Waiting (%d)" = "Wartend (%d)";
+"Move %1$d items → %2$@" = "%1$d Objekte bewegen → %2$@";
+"Copy %1$d items → %2$@" = "%1$d Objekte kopieren → %2$@";
+"Remove from Queue" = "Aus Warteschlange entfernen";
+"Can't write to “%@”. Nothing was copied or moved." = "In „%@“ kann nicht geschrieben werden. Es wurde nichts kopiert oder bewegt.";

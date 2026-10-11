@@ -57,8 +57,11 @@ struct FileListView: NSViewRepresentable {
         outline.indentationPerLevel = FileOutlineView.indentPerLevel
         outline.indentationMarkerFollowsCell = false
         outline.registerForDraggedTypes([.fileURL])
-        outline.setDraggingSourceOperationMask(.copy, forLocal: true)
-        outline.setDraggingSourceOperationMask(.copy, forLocal: false)
+        // 이동도 허락한다. 복사인지 이동인지는 받는 쪽이 정한다(이 앱은 `DropOperation`, Finder는 자기 규칙).
+        // `.generic`이 꼭 있어야 한다 — ⌘를 누르면 AppKit이 마스크를 `.generic`으로 좁히는데,
+        // 소스 마스크에 없으면 교집합이 비어 ⌘ 드래그가 통째로 거부된다.
+        outline.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: true)
+        outline.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: false)
         context.coordinator.attach(to: outline)
         // autosave는 열이 다 만들어진 뒤에 켠다. 먼저 켜면 AppKit이 빈 열 구성을 붙잡아
         // 사용자가 폭·순서를 바꿔도 저장되지 않는다(실측).

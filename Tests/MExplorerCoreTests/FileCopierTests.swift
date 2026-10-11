@@ -191,6 +191,45 @@ final class FileCopierTests: XCTestCase {
         XCTAssertEqual(try names(in: into), ["dup.bin"], "임시 파일이 남으면 안 된다")
     }
 
+    /// 가득 찬 볼륨에 쓰면 실패해야 한다. 예전에는 콜백이 오류 단계에서도 CONTINUE를 돌려줘
+    /// copyfile이 실패한 쓰기를 끝없이 재시도하며 멈췄다(실측). 작은 디스크 이미지로 재현한다.
+    func testOutOfSpaceFailsPromptlyAndLeavesNoPartialFile() throws {
+        let image = root.appendingPathComponent("tiny.dmg")
+        let mount = root.appendingPathComponent("mnt")
+        try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
+        guard run("/usr/bin/hdiutil", ["create", "-size", "4m", "-fs", "HFS+", "-volname", "MXTINY",
+                                       "-o", image.path]) == 0,
+              run("/usr/bin/hdiutil", ["attach", image.path, "-nobrowse", "-mountpoint", mount.path]) == 0
+        else { throw XCTSkip("hdiutil로 디스크 이미지를 만들 수 없는 환경") }
+        defer { _ = run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
+
+        let source = try makeFile("big.bin", megabytes: 6)
+        let finished = expectation(description: "copy returns")
+        var thrown: Error?
+        DispatchQueue.global().async {
+            do { _ = try FileCopier.copy(from: source, into: mount, resolution: .keepBoth) }
+            catch { thrown = error }
+            finished.fulfill()
+        }
+        wait(for: [finished], timeout: 30)   // 예전 동작이면 여기서 시간 초과
+        XCTAssertTrue(TransferFailure.isFatal(try XCTUnwrap(thrown), destinationExists: true),
+                      "공간 부족(ENOSPC)으로 보고돼야 한다: \(String(describing: thrown))")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: mount.appendingPathComponent("big.bin").path),
+                       "반쪽 파일을 남기지 않는다")
+    }
+
+    @discardableResult
+    private func run(_ tool: String, _ arguments: [String]) -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { return -1 }
+        process.waitUntilExit()
+        return process.terminationStatus
+    }
+
     func testMissingSourceThrows() {
         XCTAssertThrowsError(
             try FileCopier.copy(from: root.appendingPathComponent("nope"),
