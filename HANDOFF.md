@@ -13,7 +13,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 |---|---|
 | 마지막 코드 변경 | `7be261b` 행 양끝 라운드를 직각으로 되돌림 (뒤에 이 문서 갱신 커밋이 더 있다) |
 | 작업 트리 | 깨끗함 |
-| 원격(`origin/main`) 대비 | 2026-09-28에 올림 — `git log origin/main..HEAD --oneline`로 확인 |
+| 원격(`origin/main`) 대비 | 2026-10-12에 올림 — `git log origin/main..HEAD --oneline`로 확인 |
 | `VERSION` / 최신 태그 | 0.2.0 / `v0.2.0` (둘 다 원격에 있음) |
 | `/Applications` 설치본 | 테스트 채널 빌드. 정확한 값은 앱의 정보 창이나 `MEGitCommit`에서 확인 |
 | 테스트 | 120개 통과, 5개 언어 203키 일치 |
@@ -30,10 +30,10 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 - 툴바 폴더 이름을 이동 버튼 캡슐 밖으로 분리(macOS 26 `sharedBackgroundVisibility(.hidden)`).
 - 목록 안 폴더 펼치기/접기(트리) — 설계는 `docs/superpowers/specs/2026-09-29-folder-expansion-design.md`(4장).
 - 이동·복사 보강: 드래그 이동(Finder 규칙), 실패해도 계속 후 보고, 대기열, copyfile 디스크 부족 멈춤 수정 —
-  설계는 `docs/superpowers/specs/2026-10-11-transfer-queue-design.md`(4장). 드래그 동작은 사용자 확인이 남았다.
+  설계는 `docs/superpowers/specs/2026-10-11-transfer-queue-design.md`(4장). 드래그 동작은 사용자가 확인(2026-10-12).
 
 ### 다음 세션에서 먼저 할 만한 것
-1. 0.3.0을 끊을지 결정. `./scripts/release.sh minor --dry-run`은 2026-09-28에 전부 통과했다.
+1. 0.3.0을 끊을지 결정. 먼저 `./scripts/release.sh minor --dry-run`으로 본다(2026-09-28 이후 변경이 많다).
 
 ### 확인 완료
 - 열 폭 드래그 유지: 행 뷰(`FileRowView`)·이름 열 헤더(`NameHeaderCell`) 변경 후에도 유지됨을
