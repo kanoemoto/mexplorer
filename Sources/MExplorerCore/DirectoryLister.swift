@@ -4,7 +4,7 @@ public enum DirectoryLister {
     public static let resourceKeys: [URLResourceKey] = [
         .isDirectoryKey, .fileSizeKey, .contentModificationDateKey,
         .creationDateKey, .isHiddenKey, .isSymbolicLinkKey,
-        .isAliasFileKey, .localizedTypeDescriptionKey,
+        .isAliasFileKey, .localizedTypeDescriptionKey, .isPackageKey,
     ]
 
     public static func list(_ directory: URL, showHidden: Bool) throws -> [FileItem] {
@@ -29,7 +29,8 @@ public enum DirectoryLister {
             kind: values?.localizedTypeDescription ?? (isDirectory ? "Folder" : "File"),
             isHidden: values?.isHidden ?? false,
             isSymlink: values?.isSymbolicLink ?? false,
-            isAlias: values?.isAliasFile ?? false
+            isAlias: values?.isAliasFile ?? false,
+            isPackage: values?.isPackage ?? false
         )
     }
 

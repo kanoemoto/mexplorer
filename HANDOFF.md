@@ -5,7 +5,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ---
 
-## 0. 현재 상태 (2026-09-28 기준)
+## 0. 현재 상태 (2026-09-30 기준)
 
 마지막으로 확인한 지점이다. 새 세션은 여기서부터 보면 된다.
 
@@ -16,7 +16,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 | 원격(`origin/main`) 대비 | 2026-09-28에 올림 — `git log origin/main..HEAD --oneline`로 확인 |
 | `VERSION` / 최신 태그 | 0.2.0 / `v0.2.0` (둘 다 원격에 있음) |
 | `/Applications` 설치본 | 테스트 채널 빌드. 정확한 값은 앱의 정보 창이나 `MEGitCommit`에서 확인 |
-| 테스트 | 100개 통과, 5개 언어 190키 일치 |
+| 테스트 | 108개 통과, 5개 언어 190키 일치 |
 
 숫자가 낡았을 수 있다. `./scripts/test-build.sh`를 한 번 돌리면 위 여섯 줄이 전부 다시 확인된다.
 
@@ -27,6 +27,8 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 - 툴바에 활성 패인의 폴더 이름 표시, 비활성 패인을 흐리게 하지 않음(기본값),
   목록 행에 좌우 8pt 여백 + 안쪽 왼쪽 18pt 여백, 이름 열 헤더 정렬(4장).
 - 이름 편집에서 확장자 앞부분을 지우고 엔터 → 점 파일로 숨겨지던 문제 수정. 점 이름은 확인 후 허용(4장).
+- 툴바 폴더 이름을 이동 버튼 캡슐 밖으로 분리(macOS 26 `sharedBackgroundVisibility(.hidden)`).
+- 목록 안 폴더 펼치기/접기(트리) — 설계는 `docs/superpowers/specs/2026-09-29-folder-expansion-design.md`(4장).
 
 ### 다음 세션에서 먼저 할 만한 것
 1. 0.3.0을 끊을지 결정. `./scripts/release.sh minor --dry-run`은 2026-09-28에 전부 통과했다.
@@ -45,7 +47,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ```bash
 swift build                 # 개발 빌드
-swift test                  # 코어 로직 단위 테스트 (현재 100개, 전부 통과)
+swift test                  # 코어 로직 단위 테스트 (현재 108개, 전부 통과)
 swift run MExplorer         # 개발 실행
 ./scripts/make-app.sh       # release 빌드 → build/MExplorer.app 번들(+ad-hoc 서명, 아이콘, 버전 주입)
 ./scripts/make-icon.sh      # Assets/AppIcon.png(1024²) → .icns 만 따로 (규격은 Assets/README.md)
@@ -293,6 +295,20 @@ docs/superpowers/specs/    # 설계·계획 문서
   고를 수 없어 NSAlert로 바꿨다. 그런데 NSAlert는 "Cancel" 제목 버튼에 Return 대신 **Escape**를 줘서
   Return이 아무 일도 안 했다. 그래서 취소 버튼 `keyEquivalent = "\r"`로 Return을 걸고, Escape는 창이 떠 있는
   동안만 로컬 이벤트 모니터로 가로채 취소로 보낸다(버튼 하나에 키 하나).
+- **폴더 펼치기는 모델에 보내는 요청이다.** `shouldExpandItem`/`shouldCollapseItem`은 false를 돌려주고
+  다음 턴에 `PaneModel.expand/collapse`를 부른다. 뷰는 `apply` → `syncExpansion`에서 모델을 따라간다.
+  뷰가 스스로 펼치게 두면 자식을 아직 안 읽은 상태로 0개를 펼치고, 펼침의 진실이 둘로 갈린다.
+  동기화 중(`isSyncing`)에는 true — 거기서 막으면 `expandItem`이 먹지 않는다.
+- **`FileOutlineView.frameOfCell`/`frameOfOutlineCell` 재정의를 지우지 말 것.** AppKit 기본은 펼칠 수 있는
+  행만 삼각형 폭만큼 셀을 더 밀어 폴더·파일 아이콘이 어긋나고 이름 열 헤더 정렬(`NameHeaderCell`)도 깨진다.
+  재정의는 단계만큼만 밀고(16pt), 삼각형은 안쪽 여백(18pt) 안 아이콘 왼쪽에 둔다.
+- **`URL.deletingLastPathComponent()`는 끝에 `/`를 붙인다.** `/r/a`의 부모가 `file:///r/`가 되어
+  `URL(fileURLWithPath: "/r")`와 `==`가 거짓이다. 폴더 비교는 `pathComponents`로 한다(`FileTree`).
+- **⌥ 재귀 펼치기는 폴더 200개에서 멈춘다**(`PaneModel.recursiveExpansionLimit`). 펼친 폴더마다
+  `DirectoryWatcher`가 파일 디스크립터를 하나 쥐고 내용을 동기로 읽는다 — 홈 폴더에서 끝까지 펼치면 멈춘다.
+- **작업 대상은 조상이 함께 선택된 항목을 뺀다**(`FileTree.removingDescendants`). `PaneModel.selectedURLs`,
+  컨텍스트 메뉴(`contextMenuProvider`), 드래그(`pasteboardWriterForItem`) 세 곳이다. 메뉴의 압축·복제·복사는
+  `selectedURLs`를 거치지 않고 메뉴가 받은 목록을 그대로 쓰므로 따로 걸러야 한다.
 - **System Events의 `every UI element of sheet 1`로 확인 창을 읽을 수 있다.** 이름 편집 확인 창은 창의 `AXSheet`로
   잡히고, 버튼은 `click button "…" of sheet 1 of front window`로 누를 수 있다. 확인 창을 닫은 직후 곧바로
   다음 클릭·키를 보내면 먹히지 않을 때가 있으니 1~2초 쉬고 보낼 것.

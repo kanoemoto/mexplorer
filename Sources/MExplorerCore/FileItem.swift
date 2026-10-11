@@ -13,12 +13,14 @@ public struct FileItem: Identifiable, Hashable, Sendable {
     public let isSymlink: Bool
     /// Finder 가상본(alias) 또는 심볼릭 링크
     public let isAlias: Bool
+    /// `.app`·`.bundle`처럼 폴더지만 하나의 파일로 다루는 것. 목록에서 펼치지 않는다.
+    public let isPackage: Bool
 
     public var id: URL { url }
 
     public init(url: URL, name: String, isDirectory: Bool, size: Int64?,
                 modified: Date?, created: Date?, kind: String,
-                isHidden: Bool, isSymlink: Bool, isAlias: Bool = false) {
+                isHidden: Bool, isSymlink: Bool, isAlias: Bool = false, isPackage: Bool = false) {
         self.url = url
         self.name = name
         self.isDirectory = isDirectory
@@ -29,6 +31,7 @@ public struct FileItem: Identifiable, Hashable, Sendable {
         self.isHidden = isHidden
         self.isSymlink = isSymlink
         self.isAlias = isAlias
+        self.isPackage = isPackage
     }
 
     /// 정렬용 (디렉토리는 크기 미표시 → -1)

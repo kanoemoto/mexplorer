@@ -27,6 +27,8 @@ struct FileListView: NSViewRepresentable {
     @Environment(AppModel.self) private var model
     let side: PaneSide
     let items: [FileItem]
+    let children: [URL: [FileItem]]
+    let expanded: Set<URL>
     let selection: Set<URL>
     let sortOrder: [KeyPathComparator<FileItem>]
     let renameRequest: URL?
@@ -51,7 +53,9 @@ struct FileListView: NSViewRepresentable {
         outline.allowsColumnResizing = true
         outline.allowsTypeSelect = true
         outline.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
-        outline.indentationPerLevel = 0
+        // 들여쓰기·삼각형 위치는 `FileOutlineView`가 직접 계산한다(이름 열의 18pt 안쪽 여백에 맞춤).
+        outline.indentationPerLevel = FileOutlineView.indentPerLevel
+        outline.indentationMarkerFollowsCell = false
         outline.registerForDraggedTypes([.fileURL])
         outline.setDraggingSourceOperationMask(.copy, forLocal: true)
         outline.setDraggingSourceOperationMask(.copy, forLocal: false)
@@ -71,7 +75,8 @@ struct FileListView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
-        context.coordinator.apply(items: items, selection: selection,
+        context.coordinator.apply(items: items, children: children, expanded: expanded,
+                                  selection: selection,
                                   sortOrder: sortOrder, display: display)
         context.coordinator.handleRenameRequest(renameRequest)
     }

@@ -587,7 +587,7 @@ final class AppModel {
         activate(side)
         let pane = pane(for: side)
         for url in urls {
-            if let item = pane.items.first(where: { $0.url == url }) {
+            if let item = pane.item(for: url) {   // 펼친 폴더 안의 항목도 찾는다
                 open(item, in: side)
             }
         }

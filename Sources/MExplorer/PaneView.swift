@@ -21,6 +21,8 @@ struct PaneView: View {
 
             FileListView(side: side,
                          items: pane.items,
+                         children: pane.children,
+                         expanded: pane.expanded,
                          selection: pane.selection,
                          sortOrder: pane.sortOrder,
                          renameRequest: model.inlineRenameRequest,

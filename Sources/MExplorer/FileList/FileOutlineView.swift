@@ -23,6 +23,35 @@ final class FileOutlineView: NSOutlineView {
     /// (우클릭한 행, -1이면 빈 곳) → 메뉴
     var contextMenuProvider: ((Int) -> NSMenu?)?
 
+    // MARK: - 트리 배치
+
+    /// 한 단계 들여쓰기 폭.
+    static let indentPerLevel: CGFloat = 16
+    /// 펼침 삼각형 칸의 폭. 이름 열의 안쪽 여백(`contentLeadingInset`) 안, 아이콘 바로 왼쪽에 둔다.
+    private static let disclosureWidth: CGFloat = 12
+
+    /// 이름 열 셀의 위치. AppKit 기본은 펼칠 수 있는 행에만 삼각형 폭만큼 셀을 더 밀어,
+    /// 폴더와 파일의 아이콘이 어긋나고 헤더 정렬(`NameHeaderCell`)도 깨진다.
+    /// 여기서는 단계만큼만 민다 — 0단계 행은 트리 도입 전과 같은 자리다.
+    override func frameOfCell(atColumn column: Int, row: Int) -> NSRect {
+        let frame = super.frameOfCell(atColumn: column, row: row)
+        guard column >= 0, column < tableColumns.count,
+              tableColumns[column] === outlineTableColumn else { return frame }
+        let columnRect = rect(ofColumn: column)
+        let x = columnRect.minX + CGFloat(level(forRow: row)) * Self.indentPerLevel
+        return NSRect(x: x, y: frame.minY, width: max(0, columnRect.maxX - x), height: frame.height)
+    }
+
+    /// 펼침 삼각형은 셀 안쪽 여백에, 아이콘 바로 왼쪽에.
+    override func frameOfOutlineCell(atRow row: Int) -> NSRect {
+        let frame = super.frameOfOutlineCell(atRow: row)
+        guard !frame.isEmpty, let column = outlineTableColumn,
+              let index = tableColumns.firstIndex(where: { $0 === column }) else { return frame }
+        let x = rect(ofColumn: index).minX + CGFloat(level(forRow: row)) * Self.indentPerLevel
+            + FileRowView.contentLeadingInset - Self.disclosureWidth - 1
+        return NSRect(x: x, y: frame.minY, width: Self.disclosureWidth, height: frame.height)
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))
         // Finder처럼: 선택에 없는 행을 우클릭하면 그 행만 선택, 빈 곳은 선택 해제
@@ -69,7 +98,10 @@ final class FileOutlineView: NSOutlineView {
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let row = row(at: point)
-        let wasSoleSelection = row >= 0 && selectedRowIndexes == IndexSet(integer: row)
+        // 삼각형을 누른 것은 선택이 아니라 펼치기다(Finder도 선택을 바꾸지 않는다).
+        // 재클릭 이름 변경으로도 치지 않는다.
+        let onDisclosure = row >= 0 && frameOfOutlineCell(atRow: row).contains(point)
+        let wasSoleSelection = !onDisclosure && row >= 0 && selectedRowIndexes == IndexSet(integer: row)
         dragDidBegin = false
         isHandlingClick = true
         defer { isHandlingClick = false }
@@ -81,7 +113,7 @@ final class FileOutlineView: NSOutlineView {
         // 늦는 것이라 displayIfNeeded·CATransaction.flush로는 고쳐지지 않는다(실측 0/6).
         // 그래서 수식키 없는 단순 누름이면 눌린 행을 먼저 선택해 하이라이트를 지금 그린다.
         // 이미 선택된 행은 건드리지 않는다 — 다중 선택을 끌기 시작하는 누름이 선택을 무너뜨린다.
-        if row >= 0, !selectedRowIndexes.contains(row),
+        if row >= 0, !onDisclosure, !selectedRowIndexes.contains(row),
            event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty {
             selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         }

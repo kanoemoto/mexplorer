@@ -14,8 +14,12 @@ final class FileListController: NSObject {
 
     private(set) weak var outlineView: FileOutlineView?
     private var nodes: [FileNode] = []
+    /// 펼친 폴더의 자식 노드. 키는 폴더 URL.
+    private var childNodes: [URL: [FileNode]] = [:]
     private var nodeByURL: [URL: FileNode] = [:]
     private var lastItems: [FileItem] = []
+    private var lastChildren: [URL: [FileItem]] = [:]
+    private var lastExpanded = Set<URL>()
     private var lastSortOrder: [KeyPathComparator<FileItem>] = []
     /// 마지막으로 뷰에 반영한 선택. 모델 쪽에서 바꾼 선택(⌘A·이름 변경 후·이동)을
     /// 사용자 클릭과 구분해 후속 처리를 한 번만 알리는 데 쓴다.
@@ -80,7 +84,8 @@ final class FileListController: NSObject {
         }
         view.contextMenuProvider = { [weak self] row in
             guard let self, let outlineView = self.outlineView else { return nil }
-            let urls = row >= 0 ? Array(self.selectedURLs()) : []
+            // 펼친 폴더와 그 안의 항목을 함께 골랐으면 안쪽은 뺀다(압축·복제·복사가 이 목록을 그대로 쓴다).
+            let urls = row >= 0 ? FileTree.removingDescendants(Array(self.selectedURLs())) : []
             let rect = row >= 0 ? outlineView.rect(ofRow: row) : outlineView.bounds
             self.model.activate(self.side)
             return FileListMenu.make(urls: urls, rowRect: rect, in: outlineView,
@@ -129,10 +134,11 @@ final class FileListController: NSObject {
 
     // MARK: - 모델 → 뷰
 
-    func apply(items: [FileItem], selection: Set<URL>,
+    func apply(items: [FileItem], children: [URL: [FileItem]], expanded: Set<URL>,
+               selection: Set<URL>,
                sortOrder: [KeyPathComparator<FileItem>], display: FileListDisplay) {
         guard let outlineView else { return }
-        let itemsChanged = items != lastItems
+        let itemsChanged = items != lastItems || children != lastChildren
         // 표시 설정은 셀이 그릴 때 읽으므로, 바뀌면 이미 그려진 셀을 다시 만들어야 한다.
         let displayChanged = lastDisplay != display
         // 편집 중 reloadData는 필드 에디터를 닫아 반쯤 입력한 이름을 확정해 버린다
@@ -146,11 +152,16 @@ final class FileListController: NSObject {
         defer { isSyncing = false }
 
         if itemsChanged {
-            rebuildNodes(items)
+            rebuildNodes(items, children: children)
             lastItems = items
+            lastChildren = children
             outlineView.reloadData()
         } else if displayChanged {
             outlineView.reloadData()   // 노드는 그대로. 셀만 다시 만든다
+        }
+        if itemsChanged || displayChanged || expanded != lastExpanded {
+            syncExpansion(expanded)
+            lastExpanded = expanded
         }
         lastDisplay = display
         if sortOrder != lastSortOrder {
@@ -200,16 +211,37 @@ final class FileListController: NSObject {
         }
     }
 
-    /// 같은 URL의 노드는 재사용한다. 나중에 펼침 상태를 잃지 않기 위해서다.
-    private func rebuildNodes(_ items: [FileItem]) {
+    /// 같은 URL의 노드는 재사용한다. NSOutlineView는 펼침을 객체 identity로 기억하므로
+    /// 새 노드를 만들면 reloadData 뒤에 펼친 폴더가 접혀 버린다.
+    private func rebuildNodes(_ items: [FileItem], children: [URL: [FileItem]]) {
         var next: [URL: FileNode] = [:]
-        nodes = items.map { item in
-            let node = nodeByURL[item.url] ?? FileNode(item: item)
-            node.item = item
-            next[item.url] = node
-            return node
+        func make(_ list: [FileItem]) -> [FileNode] {
+            list.map { item in
+                let node = nodeByURL[item.url] ?? FileNode(item: item)
+                node.item = item
+                next[item.url] = node
+                return node
+            }
         }
+        nodes = make(items)
+        var nextChildren: [URL: [FileNode]] = [:]
+        for (folder, list) in children { nextChildren[folder] = make(list) }
+        childNodes = nextChildren
         nodeByURL = next
+    }
+
+    /// 뷰의 펼침을 모델에 맞춘다. 부모가 먼저 펼쳐져야 자식 행이 생기므로 얕은 것부터.
+    /// `isSyncing` 동안이라 `shouldExpand/Collapse` 델리게이트가 모델로 되돌려 쓰지 않는다.
+    private func syncExpansion(_ expanded: Set<URL>) {
+        guard let outlineView else { return }
+        for node in nodeByURL.values where outlineView.isItemExpanded(node) && !expanded.contains(node.item.url) {
+            outlineView.collapseItem(node)
+        }
+        let byDepth = expanded.sorted { $0.pathComponents.count < $1.pathComponents.count }
+        for url in byDepth {
+            guard let node = nodeByURL[url], !outlineView.isItemExpanded(node) else { continue }
+            outlineView.expandItem(node)
+        }
     }
 
     private func node(at row: Int) -> FileNode? {
@@ -230,8 +262,14 @@ final class FileListController: NSObject {
 
     /// Return/Space/Delete/←→만 여기서. 나머지(↑↓, Home/End, 타입 셀렉트)는 AppKit이 한다.
     private func handleKey(_ event: NSEvent) -> Bool {
-        guard let key = Key(rawValue: event.keyCode),
-              event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return false }
+        guard let key = Key(rawValue: event.keyCode) else { return false }
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control])
+        // ⌥←/⌥→는 하위까지 펼치기·접기(Finder). 다른 키는 수식키가 있으면 AppKit에 넘긴다.
+        if key == .left || key == .right {
+            guard modifiers.subtracting(.option).isEmpty else { return false }
+        } else {
+            guard modifiers.isEmpty else { return false }
+        }
         let selection = pane.selection
         switch key {
         case .return, .enter:
@@ -253,15 +291,57 @@ final class FileListController: NSObject {
             model.trashSelection()
             return true
         case .left:
+            if collapseOrSelectParent() { return true }
             guard settings.arrowKeyNavigation else { return false }
             model.activate(side)
             pane.goBack()
             return true
         case .right:
+            if expandSelection(recursively: modifiers.contains(.option)) { return true }
             guard settings.arrowKeyNavigation, !selection.isEmpty else { return false }
             model.open(urls: selection, in: side)
             return true
         }
+    }
+
+    private var selectedNodes: [FileNode] {
+        guard let outlineView else { return [] }
+        return outlineView.selectedRowIndexes.compactMap { node(at: $0) }
+    }
+
+    /// →: 고른 폴더 중 접힌 것을 펼친다(⌥면 하위까지). 폴더를 골랐으면 이미 펼쳐져 있어도
+    /// 여기서 끝낸다 — 트리 동작이 우선이라 `arrowKeyNavigation`의 "열기"로 폴더를 떠나지 않는다.
+    /// 폴더가 없을 때만 false(파일이면 "열기"가 이어받는다).
+    private func expandSelection(recursively: Bool) -> Bool {
+        let folders = selectedNodes.filter { PaneModel.isExpandable($0.item) }
+        guard !folders.isEmpty else { return false }
+        model.activate(side)
+        for folder in folders where recursively || !pane.isExpanded(folder.item.url) {
+            pane.expand(folder.item.url, recursively: recursively)
+        }
+        return true
+    }
+
+    /// ←: 펼친 폴더면 접고, 아니면 (펼친 폴더 안의 항목일 때) 그 부모 폴더로 선택을 옮긴다.
+    /// 둘 다 아니면(최상위의 접힌 항목) false — `arrowKeyNavigation`의 "뒤로"가 이어받는다.
+    private func collapseOrSelectParent() -> Bool {
+        guard let outlineView else { return false }
+        let selected = selectedNodes
+        let open = selected.filter { pane.isExpanded($0.item.url) }
+        if !open.isEmpty {
+            model.activate(side)
+            for folder in open { pane.collapse(folder.item.url) }
+            return true
+        }
+        let parents = selected.compactMap { outlineView.parent(forItem: $0) as? FileNode }
+        guard !parents.isEmpty else { return false }
+        model.activate(side)
+        pane.selection = Set(parents.map(\.item.url))
+        if let first = parents.first {
+            let row = outlineView.row(forItem: first)
+            if row >= 0 { outlineView.scrollRowToVisible(row) }
+        }
+        return true
     }
 
     // MARK: - 이름 변경
@@ -295,7 +375,8 @@ final class FileListController: NSObject {
         isEditing = false
         if reloadDeferred {
             reloadDeferred = false
-            apply(items: pane.items, selection: pane.selection, sortOrder: pane.sortOrder,
+            apply(items: pane.items, children: pane.children, expanded: pane.expanded,
+                  selection: pane.selection, sortOrder: pane.sortOrder,
                   display: FileListDisplay(settings))
         }
         // 포커스 되돌리기는 맨 마지막에. 미뤄 둔 reloadData가 행 뷰를 새로 만들면서
@@ -348,15 +429,18 @@ final class FileListController: NSObject {
 
 extension FileListController: NSOutlineViewDataSource {
     func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
-        item == nil ? nodes.count : 0
+        guard let node = item as? FileNode else { return nodes.count }
+        return childNodes[node.item.url]?.count ?? 0
     }
 
     func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
-        nodes[index]
+        guard let node = item as? FileNode else { return nodes[index] }
+        return childNodes[node.item.url]?[index] as Any
     }
 
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
-        false   // 폴더 펼침은 다음 스펙
+        guard let node = item as? FileNode else { return false }
+        return PaneModel.isExpandable(node.item)
     }
 
     func outlineView(_ outlineView: NSOutlineView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
@@ -371,7 +455,14 @@ extension FileListController: NSOutlineViewDataSource {
 
     // 드래그 소스 — 선택 전체가 항목마다 한 번씩 불려 네이티브로 함께 실린다. Finder로도 간다.
     func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> NSPasteboardWriting? {
-        (item as? FileNode)?.item.url as NSURL?
+        // 조상 폴더도 함께 끌리고 있으면 싣지 않는다 — 폴더와 그 안의 파일이 따로 한 번 더 복사된다.
+        var parent = outlineView.parent(forItem: item)
+        while let ancestor = parent {
+            let row = outlineView.row(forItem: ancestor)
+            if row >= 0, outlineView.isRowSelected(row) { return nil }
+            parent = outlineView.parent(forItem: ancestor)
+        }
+        return (item as? FileNode)?.item.url as NSURL?
     }
 
     func outlineView(_ outlineView: NSOutlineView, draggingSession session: NSDraggingSession,
@@ -417,6 +508,33 @@ extension FileListController: NSOutlineViewDataSource {
 // MARK: - NSOutlineViewDelegate
 
 extension FileListController: NSOutlineViewDelegate {
+    // 삼각형 클릭·AppKit 기본 키 처리로 오는 펼치기/접기. 뷰가 스스로 펼치게 두지 않고 모델에
+    // 요청만 한다 — 자식은 모델이 읽어야 생기고, 펼침의 진실도 모델이다. 모델이 바뀌면
+    // `apply`의 `syncExpansion`이 뷰를 맞춘다. 클릭 추적 루프 안에서 모델을 바꾸면
+    // 상위 SwiftUI 재렌더가 클릭을 삼키므로(CLAUDE.md) 다음 턴으로 미룬다.
+    func outlineView(_ outlineView: NSOutlineView, shouldExpandItem item: Any) -> Bool {
+        guard !isSyncing else { return true }
+        guard let node = item as? FileNode else { return false }
+        let recursively = NSEvent.modifierFlags.contains(.option)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.model.activate(self.side)
+            self.pane.expand(node.item.url, recursively: recursively)
+        }
+        return false
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, shouldCollapseItem item: Any) -> Bool {
+        guard !isSyncing else { return true }
+        guard let node = item as? FileNode else { return false }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.model.activate(self.side)
+            self.pane.collapse(node.item.url)
+        }
+        return false
+    }
+
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? FileNode, let tableColumn,
               let column = PaneColumn(identifier: tableColumn.identifier.rawValue) else { return nil }

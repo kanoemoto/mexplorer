@@ -94,7 +94,8 @@ struct PathBar: View {
                 Text(L("%d items", pane.items.count))
             } else {
                 let bytes = selected.compactMap { $0.isDirectory ? nil : $0.size }.reduce(0, +)
-                Text(L("%1$d of %2$d selected", selected.count, pane.items.count))
+                // 분모도 보이는 항목 전체다 — 펼친 폴더 안을 고르면 최상위 개수보다 많아질 수 있다.
+                Text(L("%1$d of %2$d selected", selected.count, pane.visibleItems.count))
                 if bytes > 0 {
                     Text("·").foregroundStyle(.tertiary)
                     Text(ByteFormat.string(bytes, decimals: 1))
