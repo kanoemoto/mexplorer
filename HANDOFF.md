@@ -5,7 +5,7 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 ---
 
-## 0. 현재 상태 (2026-10-11 기준)
+## 0. 현재 상태 (2026-10-15 기준)
 
 마지막으로 확인한 지점이다. 새 세션은 여기서부터 보면 된다.
 
@@ -326,6 +326,14 @@ docs/superpowers/specs/    # 설계·계획 문서
   `MainActor.run`도 기다리고, 키 입력(⌘A 등)도 처리되지 않아 "선택이 하나뿐인 채로 실행"처럼 엉뚱한 결과가
   난다. 앱을 띄운 직후 첫 클릭에서 잘 생긴다. 클릭마다 `status`로 선택을 확인하고, 갇혔으면
   `click <x> <y> 1 up`으로 mouseUp만 보내 풀 수 있다(`sample <pid>`에 `FileOutlineView.mouseDown`이 보이면 갇힌 것).
+- **편집을 끝낸 클릭이 "재클릭 → 편집"으로 다시 열지 않게 한다.** 글자 밖을 누르면 AppKit이 목록의 `mouseDown`에
+  오기 **전에** 편집을 끝내 버려(실측), mouseDown 시점에 "편집 중인가"를 보면 이미 거짓이라 0.45초 뒤 편집이 다시
+  열렸다. 컨트롤러가 편집을 끝낸 마우스 이벤트를 기억하고(`editEndedByEvent`), `FileOutlineView`는 같은 이벤트인지로
+  판정한다(`clickEndsNameEditing`). 아직 편집 중이면 `makeFirstResponder(self)`로 끝낸다.
+- **이름 입력 칸은 이름 열 끝까지 걸쳐 있다.** 이름 뒤 빈 곳도 칸 안이라 커서만 옮겨지고 편집이 끝나지 않았다.
+  `FileNameCell.hitTest`가 편집 중 글자 끝(+8pt)보다 오른쪽 클릭을 셀(→ 목록)로 돌린다. 글자 안 클릭은 그대로 필드.
+- **드래그 소스 마스크는 앱 안/밖이 다르다.** 안(`forLocal: true`)은 `[.copy, .move, .generic]`, 밖은 `.copy`만.
+  밖으로 이동을 허락하면 Finder가 같은 볼륨에서 원본을 옮겨 버린다(사용자 결정: 밖으로는 복사).
 - **System Events의 `every UI element of sheet 1`로 확인 창을 읽을 수 있다.** 이름 편집 확인 창은 창의 `AXSheet`로
   잡히고, 버튼은 `click button "…" of sheet 1 of front window`로 누를 수 있다. 확인 창을 닫은 직후 곧바로
   다음 클릭·키를 보내면 먹히지 않을 때가 있으니 1~2초 쉬고 보낼 것.

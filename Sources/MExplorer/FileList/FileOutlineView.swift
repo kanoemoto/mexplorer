@@ -17,6 +17,10 @@ final class FileOutlineView: NSOutlineView {
     /// (활성 패인 전환 포함) `clickFinished`까지 미루는 데 쓴다.
     private(set) var isHandlingClick = false
 
+    /// 이 마우스 누름이 이름 편집을 끝내는(또는 이미 끝낸) 클릭인가. 컨트롤러가 알려 준다 —
+    /// 필드 에디터는 셀의 텍스트 필드가 쥐어 이 뷰의 `currentEditor()`로는 알 수 없다.
+    var clickEndsNameEditing: (NSEvent) -> Bool = { _ in false }
+
     /// 키 처리. true를 돌려주면 여기서 끝, 아니면 NSOutlineView 기본(↑↓·타입 셀렉트 등).
     var onKey: ((NSEvent) -> Bool)?
 
@@ -101,7 +105,19 @@ final class FileOutlineView: NSOutlineView {
         // 삼각형을 누른 것은 선택이 아니라 펼치기다(Finder도 선택을 바꾸지 않는다).
         // 재클릭 이름 변경으로도 치지 않는다.
         let onDisclosure = row >= 0 && frameOfOutlineCell(atRow: row).contains(point)
-        let wasSoleSelection = !onDisclosure && row >= 0 && selectedRowIndexes == IndexSet(integer: row)
+        // 편집 중에 행(글자 밖)을 누르면 그 클릭은 편집을 끝내는 클릭이다. 행이 여전히 단독 선택이라
+        // "선택된 행 재클릭"으로 치면 0.45초 뒤 편집이 다시 열려 끝낼 수가 없었다. 한 번 더 누르면 다시 연다.
+        // AppKit은 대개 이 mouseDown에 오기 **전에** 편집을 끝내 버리므로(실측) "지금 편집 중인가"로는
+        // 못 잡는다. 컨트롤러가 편집을 끝낸 이벤트를 기억해 두고, 같은 이벤트인지로 판정한다.
+        let endsEditing = clickEndsNameEditing(event)
+        if endsEditing {
+            // 아이콘·빈 부분을 눌러도 필드 에디터가 first responder로 남아 편집이 그대로였다(실측).
+            // 목록이 포커스를 되찾으면 편집이 끝나고 이름이 확정된다(controlTextDidEndEditing).
+            // 글자 칸 안의 클릭은 필드가 받아 여기까지 오지 않는다 — 마우스로 커서 옮기기는 그대로다.
+            window?.makeFirstResponder(self)
+        }
+        let wasSoleSelection = !onDisclosure && !endsEditing && row >= 0
+            && selectedRowIndexes == IndexSet(integer: row)
         dragDidBegin = false
         isHandlingClick = true
         defer { isHandlingClick = false }

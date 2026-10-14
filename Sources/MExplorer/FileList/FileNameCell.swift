@@ -84,6 +84,22 @@ final class FileNameCell: NSTableCellView {
         }
     }
 
+    /// 편집 중 클릭이 글자 끝보다 오른쪽이면 필드가 아니라 행을 누른 것으로 친다.
+    /// 입력 칸은 이름 열 끝까지 걸쳐 있어 이름 뒤 빈 곳을 눌러도 커서만 옮겨지고 편집이 끝나지
+    /// 않았다(실측). Finder처럼 글자 바깥 클릭은 편집을 끝낸다 — 셀이 받으면 다음 응답자인 목록의
+    /// `mouseDown`으로 가고, 거기서 포커스를 되찾아 이름을 확정한다(`FileOutlineView`).
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard let field = textField, field.isEditable, let hit,
+              hit === field || hit.isDescendant(of: field) else { return hit }
+        let text = field.currentEditor()?.string ?? field.stringValue
+        let font = field.font ?? .systemFont(ofSize: NSFont.systemFontSize)
+        let textEnd = field.frame.minX + (text as NSString).size(withAttributes: [.font: font]).width
+        let local = convert(point, from: superview)
+        // 커서가 끝에 놓이기 쉽도록 글자 끝 뒤로 조금은 필드로 둔다.
+        return local.x > textEnd + 8 ? self : hit
+    }
+
     /// 편집 가능 여부. 평소엔 꺼 둔다 — 켜 두면 선택된 행의 글자를 누르기만 해도 편집이
     /// 시작돼 더블클릭·드래그와 부딪힌다. 컨트롤러가 편집을 열 때만 켠다.
     func setEditing(_ editing: Bool, delegate: NSTextFieldDelegate?) {

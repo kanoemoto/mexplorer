@@ -35,6 +35,8 @@ final class FileListController: NSObject {
     private var isCancellingEdit = false
     /// 셀 편집이 열려 있는가.
     private var isEditing = false
+    /// 마우스 누름이 편집을 끝냈다면 그 이벤트. 같은 누름이 이어서 "재클릭 → 편집"을 다시 열지 않게 한다.
+    private var editEndedByEvent: NSEvent?
     /// 편집 중이라 미뤄 둔 목록 재로드가 있는가.
     private var reloadDeferred = false
     /// 첫 `apply`가 끝났는가. 그 전의 델리게이트 콜백은 뷰 구성 중(autosave 복원 등)에 온 것이다.
@@ -80,6 +82,10 @@ final class FileListController: NSObject {
         view.onActivate = { [weak self] in
             guard let self else { return }
             self.model.activate(self.side)
+        }
+        view.clickEndsNameEditing = { [weak self] event in
+            guard let self else { return false }
+            return self.isEditing || self.editEndedByEvent.map { Self.isSameEvent($0, event) } == true
         }
         view.onKey = { [weak self] event in
             self?.handleKey(event) ?? false
@@ -370,11 +376,21 @@ final class FileListController: NSObject {
         }
     }
 
+    private static func isSameEvent(_ a: NSEvent, _ b: NSEvent) -> Bool {
+        a.type == b.type && a.timestamp == b.timestamp && a.eventNumber == b.eventNumber
+    }
+
     /// 편집이 끝난 뒤 목록이 다시 키보드를 받는다. 빼먹으면 first responder가 창으로
     /// 떨어져 방향키·Return이 죽는다.
     private func finishEditing(cell: FileNameCell) {
         cell.setEditing(false, delegate: nil)
         isEditing = false
+        // 클릭으로 끝났다면 그 누름을 기억한다(`clickEndsNameEditing`). 키(Return·Esc)로 끝났으면 nil.
+        if let event = NSApp.currentEvent, event.type == .leftMouseDown {
+            editEndedByEvent = event
+        } else {
+            editEndedByEvent = nil
+        }
         if reloadDeferred {
             reloadDeferred = false
             apply(items: pane.items, children: pane.children, expanded: pane.expanded,
