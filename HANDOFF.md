@@ -11,29 +11,23 @@ macOS 전용 ForkLift 스타일 듀얼 패인 파일 관리자. Swift 6.3 / Swif
 
 | 항목 | 값 |
 |---|---|
-| 마지막 코드 변경 | `7be261b` 행 양끝 라운드를 직각으로 되돌림 (뒤에 이 문서 갱신 커밋이 더 있다) |
+| 마지막 코드 변경 | `4c2ab09` 이름 편집 클릭 토글 수정, 창 밖으로 드래그는 항상 복사 |
 | 작업 트리 | 깨끗함 |
-| 원격(`origin/main`) 대비 | 2026-10-12에 올림 — `git log origin/main..HEAD --oneline`로 확인 |
-| `VERSION` / 최신 태그 | 0.2.0 / `v0.2.0` (둘 다 원격에 있음) |
-| `/Applications` 설치본 | 테스트 채널 빌드. 정확한 값은 앱의 정보 창이나 `MEGitCommit`에서 확인 |
+| 원격(`origin/main`) 대비 | 2026-10-15에 0.3.0 릴리스와 함께 올림 — `git log origin/main..HEAD --oneline`로 확인 |
+| `VERSION` / 최신 태그 | 0.3.0 / `v0.3.0` (둘 다 원격에 있음) |
+| `/Applications` 설치본 | 테스트 채널 빌드(0.3.0 이전). 정식판은 `build/MExplorer.app`(0.3.0 빌드 1) — 설치는 사용자가 한다 |
 | 테스트 | 120개 통과, 5개 언어 203키 일치 |
 
 숫자가 낡았을 수 있다. `./scripts/test-build.sh`를 한 번 돌리면 위 여섯 줄이 전부 다시 확인된다.
 
-### v0.2.0 이후 미출시 변경 (`CHANGELOG.md`의 `[Unreleased]`)
-- 빌드 번호를 커밋 수가 아니라 **실제 빌드 횟수**로. 버전이 바뀌면 1부터 다시 센다(6장).
-- Dock 아이콘 클릭마다 새 창이 뜨던 문제 해결 — 단일 창 `Window` Scene + 중복 실행 방지(4장).
-- 정식판 번들을 커밋·태그 **뒤에** 만들도록 릴리스 순서 수정(6장).
-- 툴바에 활성 패인의 폴더 이름 표시, 비활성 패인을 흐리게 하지 않음(기본값),
-  목록 행에 좌우 8pt 여백 + 안쪽 왼쪽 18pt 여백, 이름 열 헤더 정렬(4장).
-- 이름 편집에서 확장자 앞부분을 지우고 엔터 → 점 파일로 숨겨지던 문제 수정. 점 이름은 확인 후 허용(4장).
-- 툴바 폴더 이름을 이동 버튼 캡슐 밖으로 분리(macOS 26 `sharedBackgroundVisibility(.hidden)`).
-- 목록 안 폴더 펼치기/접기(트리) — 설계는 `docs/superpowers/specs/2026-09-29-folder-expansion-design.md`(4장).
-- 이동·복사 보강: 드래그 이동(Finder 규칙), 실패해도 계속 후 보고, 대기열, copyfile 디스크 부족 멈춤 수정 —
-  설계는 `docs/superpowers/specs/2026-10-11-transfer-queue-design.md`(4장). 드래그 동작은 사용자가 확인(2026-10-12).
+### 0.3.0에 들어간 것 (2026-10-15, 자세한 내용은 `CHANGELOG.md`)
+- 목록 안 폴더 펼치기/접기 — `docs/superpowers/specs/2026-09-29-folder-expansion-design.md`
+- 이동·복사 보강(드래그 Finder 규칙·창 밖은 복사, 실패해도 계속 후 보고, 대기열, copyfile 디스크 부족 멈춤 수정) —
+  `docs/superpowers/specs/2026-10-11-transfer-queue-design.md`
+- 이름 편집: 점 파일로 숨겨지던 문제, 클릭 토글. 툴바 폴더 이름, 행 여백, Dock 새 창, 빌드 번호·릴리스 순서
 
 ### 다음 세션에서 먼저 할 만한 것
-1. 0.3.0을 끊을지 결정. 먼저 `./scripts/release.sh minor --dry-run`으로 본다(2026-09-28 이후 변경이 많다).
+1. 미출시 변경 없음. 새 요청부터.
 
 ### 확인 완료
 - 열 폭 드래그 유지: 행 뷰(`FileRowView`)·이름 열 헤더(`NameHeaderCell`) 변경 후에도 유지됨을
