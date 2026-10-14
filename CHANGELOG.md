@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-10-15
+
 ### Added
 - 이동·복사 대기열. 전송 중에 새로 요청하면 앞 작업이 끝난 뒤 순서대로 실행한다. 진행 패널에 대기 중인
   작업이 한 줄씩 보이고 ×로 뺄 수 있다. 취소는 현재 작업만 끝낸다
@@ -136,5 +138,6 @@
 - SettingsStore init 중 didSet 재귀 초기화 크래시
 - 디바이더 드래그 떨림 및 Table의 클릭 가로채기(오버레이 배치로 해결)
 
+[0.3.0]: https://github.com/kanoemoto/mexplorer/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kanoemoto/mexplorer/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kanoemoto/mexplorer/releases/tag/v0.1.0

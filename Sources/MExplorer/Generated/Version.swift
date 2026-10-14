@@ -4,5 +4,5 @@
 
 enum AppVersion {
     /// 마케팅 버전 (x.y.z). `VERSION` 파일과 항상 같아야 한다.
-    static let marketing = "0.2.0"
+    static let marketing = "0.3.0"
 }
